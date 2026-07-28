@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "prism-cih-web": {
+    "wcip-angular": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -19,26 +19,32 @@
             ],
             "tsConfig": "tsconfig.app.json",
             "assets": [
-              "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              { "glob": ".htaccess", "input": "src/", "output": "/" }
             ],
             "styles": [
               "src/custom-theme.scss",
               "src/styles.css"
+            ],
+            "allowedCommonJsDependencies": [
+              "crypto-js",
+              "qrcode",
+              "bowser"
             ]
           },
           "configurations": {
             "production": {
+              "baseHref": "/",
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "2MB",
+                  "maximumError": "4MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"
@@ -55,10 +61,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "prism-cih-web:build:production"
+              "buildTarget": "wcip-angular:build:production"
             },
             "development": {
-              "buildTarget": "prism-cih-web:build:development"
+              "buildTarget": "wcip-angular:build:development"
             }
           },
           "defaultConfiguration": "development"
