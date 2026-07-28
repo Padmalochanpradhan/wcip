@@ -31,7 +31,7 @@
   flex-shrink: 0;
 }
 
-.acb-org { font-size: 15px; font-weight: 600; }
+.acb-org { font-size: 15px; font-weight: 500; }
 
 .acb-header-right { display: flex; align-items: center; gap: 16px; font-size: 13px; }
 .acb-live { color: #7FE0AE; }
@@ -75,6 +75,7 @@
 .acb-title {
   font-family: 'DM Serif Display', serif;
   font-size: 26px;
+  font-weight: 400;
   color: #085041;
   margin: 0 0 4px;
 }
@@ -85,7 +86,7 @@
   display: flex; align-items: center; gap: 6px;
   background: #085041; color: #fff; border: none;
   border-radius: 8px; padding: 9px 16px; font-size: 13.5px;
-  font-weight: 600; cursor: pointer;
+  font-weight: 500; cursor: pointer;
 }
 .acb-refresh-btn:hover { background: #0a6650; }
 .acb-refresh-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
@@ -93,7 +94,7 @@
 .acb-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 .acb-pill {
-  font-size: 12.5px; font-weight: 600; padding: 6px 12px;
+  font-size: 12.5px; font-weight: 400; padding: 6px 12px;
   border-radius: 20px; white-space: nowrap;
 }
 .acb-pill-plain { background: #f0f2f4; color: #555; }
@@ -104,32 +105,143 @@
 .acb-connected {
   background: #fff;
   border-left: 3px solid #1d9e75;
-  border-radius: 0 10px 10px 0;
+  border-radius: 10px;
   padding: 14px 18px;
   margin-bottom: 16px;
   font-size: 13.5px;
   color: #333;
 }
 
-/* ── Stat cards ── */
-.acb-stats-row {
+/* ── AI intelligence summary ── */
+.acb-brief-section { margin-bottom: 16px; }
+
+.acb-brief-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #999;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.acb-audience-row {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.acb-audience-pill {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #555;
+  cursor: pointer;
+}
+.acb-audience-pill:hover { border-color: #cfd6d3; }
+.acb-audience-pill-active {
+  background: #ddf1e7;
+  border-color: #1d9e75;
+  color: #085041;
+}
+
+.acb-generate-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #085041;
+  cursor: pointer;
+  width: 100%;
+}
+.acb-generate-btn:hover { border-color: #1d9e75; }
+.acb-generate-btn mat-icon { color: #1d9e75; }
+
+.acb-brief-card {
+  background: #085041;
+  border-radius: 14px;
+  padding: 20px 22px;
+  color: #fff;
+}
+
+.acb-brief-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #7fe0ae;
+  margin-bottom: 14px;
+}
+
+.acb-brief-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(127, 224, 174, 0.2);
+  flex-shrink: 0;
+}
+.acb-brief-badge mat-icon { font-size: 16px; width: 16px; height: 16px; color: #7fe0ae; }
+
+.acb-brief-loading { font-size: 13.5px; font-style: italic; color: #b6ddca; }
+
+.acb-brief-text {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #e4f2ec;
+  white-space: pre-wrap;
+}
+
+.acb-brief-regenerate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+}
+.acb-brief-regenerate mat-icon { font-size: 16px; width: 16px; height: 16px; }
+
+/* ── Stat cards ──
+   Grid (not flex) so a lone item wrapping onto the last row keeps the same
+   column width as its siblings instead of a flex-grow item stretching to
+   fill the whole row (e.g. Urgent flags, the 6th/odd card, on its own line). */
+.acb-stats-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
   margin-bottom: 16px;
 }
 
 .acb-stat {
-  flex: 1;
-  min-width: 130px;
   background: #fff;
   border: 1px solid #e8ecef;
   border-radius: 12px;
   padding: 16px 16px 14px;
+  min-height: 104px;
+  box-sizing: border-box;
 }
 
-.acb-stat-total { background: #ddf1e7; border-color: #ddf1e7; }
-.acb-stat-urgent { background: #fbe4ec; border-color: #fbe4ec; }
+.acb-stat-total { background: #ddf1e7; border-color: #1d9e75; }
+.acb-stat-urgent { background: #fbe4ec; border-color: #c2185b; }
 
 .acb-stat-num {
   font-family: 'DM Serif Display', serif;
@@ -140,7 +252,7 @@
 .acb-stat-urgent .acb-stat-num { color: #c2185b; }
 
 .acb-stat-lbl {
-  font-size: 12px; font-weight: 600; color: #555;
+  font-size: 12px; font-weight: 500; color: #7a7870;
   text-transform: uppercase; letter-spacing: 0.03em; margin-top: 4px;
 }
 .acb-stat-urgent .acb-stat-lbl { color: #c2185b; }
@@ -184,7 +296,7 @@
 
 .acb-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .acb-sentiment-chip {
-  font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 500; padding: 5px 12px; border-radius: 20px;
 }
 
 /* ── Top themes ── */
@@ -199,70 +311,136 @@
 .acb-theme-row:last-child { border-bottom: none; }
 .acb-theme-label { color: #333; }
 .acb-theme-pct {
-  background: #e6ecfa; color: #3b5bdb;
+  background: #ddf1e7; color: #1f8060;
   font-size: 11.5px; font-weight: 700;
   padding: 3px 10px; border-radius: 12px;
 }
 
-/* ── Community context — public data benchmarks ── */
+/* ── Community context — public data benchmarks ──
+   Free-standing section on the page background (not nested in an .acb-card):
+   an uppercase muted heading, then a grid of independent bordered cards, one
+   per data source. Live sources (Census/BRFSS/EJI) get a teal top border and
+   a green title; static reference sources (NCQA/SAMHSA) get a navy top
+   border and a navy title, matching the reference design's color coding. */
+.acb-bench-section { margin-bottom: 16px; }
+
+.acb-bench-heading {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #6b7a75;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 14px;
+}
+
 .acb-bench-loader { display: flex; justify-content: center; padding: 20px; }
 .acb-bench-error  { font-size: 13px; color: #b00; padding: 8px 0; }
 
 .acb-bench-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.acb-bench-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  background: #fdfcf9;
+  border: 1px solid #e8ecef;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .acb-bench-card {
-  border: 1px solid #e8ecef;
-  border-radius: 10px;
-  padding: 14px 16px;
-  background: #fafbfa;
+  border-top: 3px solid #1d9e75;
+  padding: 16px 18px;
 }
+.acb-bench-card-static { border-top-color: #2f4f8f; }
 
 .acb-bench-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
-.acb-bench-source { font-size: 12.5px; font-weight: 700; color: #333; }
-
-.acb-bench-badge {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.03em;
-  padding: 2px 8px; border-radius: 10px; white-space: nowrap;
-}
-.acb-bench-live   { background: #ddf1e7; color: #1f8060; }
-.acb-bench-static { background: #f0f2f4; color: #777; }
-
-.acb-bench-metric { margin-bottom: 8px; }
-.acb-bench-metric:last-of-type { margin-bottom: 10px; }
-
-.acb-bench-value {
-  display: block;
-  font-family: 'DM Serif Display', serif;
-  font-size: 20px;
+.acb-bench-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: #085041;
 }
-.acb-bench-value.acb-bench-tbd {
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #b8860b;
+.acb-bench-card-static .acb-bench-title { color: #2f4f8f; }
+
+.acb-bench-subtitle { font-size: 12px; font-weight: 400; color: #999; margin-left: 8px; }
+
+.acb-bench-metric-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0f2f4;
+}
+.acb-bench-metric-row:last-of-type { border-bottom: none; padding-bottom: 12px; }
+
+.acb-bench-label { font-size: 13px; color: #555; flex: 1 1 auto; min-width: 0; }
+
+.acb-bench-value-block { flex: 0 0 auto; text-align: right; }
+
+.acb-bench-value-line { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+
+.acb-bench-value {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #142032;
+  white-space: nowrap;
+}
+.acb-bench-value.acb-bench-tbd { font-size: 12.5px; font-weight: 500; color: #b8860b; }
+.acb-bench-value.acb-bench-worse { color: #c2185b; }
+
+.acb-bench-worse-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fbe4ec;
+  color: #c2185b;
+  font-size: 8px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
-.acb-bench-label { display: block; font-size: 11.5px; color: #777; margin-top: 1px; }
+.acb-bench-pill {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #fbe4ec;
+  color: #c2185b;
+  border-radius: 8px;
+  padding: 1px 7px;
+}
 
-.acb-bench-unavailable { font-size: 12px; color: #999; font-style: italic; margin-bottom: 10px; }
+.acb-bench-us {
+  flex: 0 0 auto;
+  width: 72px;
+  text-align: right;
+  font-size: 11.5px;
+  color: #aaa;
+}
+
+.acb-bench-unavailable { font-size: 12px; color: #999; font-style: italic; padding: 8px 0; }
 
 .acb-bench-citation {
   font-size: 10.5px;
   color: #aaa;
   border-top: 1px solid #eee;
-  padding-top: 8px;
+  padding-top: 10px;
   margin-top: 4px;
 }
 
@@ -297,6 +475,16 @@
   font-size: 12.5px; color: #1d9e75; font-style: italic; line-height: 1.5;
 }
 
+/* ── Footer ── */
+.acb-footer {
+  text-align: center;
+  font-size: 12px;
+  color: #bbb;
+  border-top: 1px solid #eee;
+  padding-top: 20px;
+  margin-top: 8px;
+}
+
 /* ── Print button ── */
 .acb-print-btn {
   position: fixed;
@@ -305,7 +493,7 @@
   display: flex; align-items: center; gap: 8px;
   background: #085041; color: #fff; border: none;
   border-radius: 30px; padding: 12px 20px;
-  font-size: 13.5px; font-weight: 600; cursor: pointer;
+  font-size: 13.5px; font-weight: 500; cursor: pointer;
   box-shadow: 0 4px 14px rgba(0,0,0,0.18);
 }
 .acb-print-btn:hover { background: #0a6650; }
@@ -318,5 +506,11 @@
 @media (max-width: 767px) {
   .acb-page { padding: 16px 12px 72px; }
   .acb-charts-row { grid-template-columns: 1fr; }
-  .acb-stat { min-width: calc(50% - 6px); }
+  .acb-stats-row { grid-template-columns: repeat(2, 1fr); }
+  .acb-bench-grid { flex-direction: column; }
+}
+
+@media (max-width: 1100px) and (min-width: 768px) {
+  .acb-bench-grid { flex-wrap: wrap; }
+  .acb-bench-col { flex: 1 1 45%; }
 }

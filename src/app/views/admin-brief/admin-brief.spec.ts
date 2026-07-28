@@ -7,16 +7,20 @@ import { SurveyService } from '../../services/survey.service';
 import { SurveySubmission, CommunityBenchmarks } from '../../models/survey.models';
 
 function makeBenchmarks(overrides: Partial<CommunityBenchmarks> = {}): CommunityBenchmarks {
-  const live = (source: string, citation: string, metrics: { label: string; value: string }[]) =>
-    ({ source, citation, live: true, metrics });
-  const stat = (source: string, citation: string, metrics: { label: string; value: string }[]) =>
-    ({ source, citation, live: false, placeholder: true, metrics });
+  const live = (title: string, subtitle: string, source: string, citation: string, metrics: CommunityBenchmarks['census']['metrics']) =>
+    ({ title, subtitle, source, citation, live: true, metrics });
+  const stat = (title: string, subtitle: string, source: string, citation: string, metrics: CommunityBenchmarks['census']['metrics']) =>
+    ({ title, subtitle, source, citation, live: false, metrics });
   return {
-    census: live('U.S. Census Bureau ACS 2022 5-Year Estimates', 'Verify at data.census.gov', [{ label: 'Uninsured rate', value: '5.0%' }]),
-    brfss:  live('CDC BRFSS', 'Figures are DC estimates; verify at cdc.gov/brfss for current data', [{ label: 'Fair or poor health', value: '11.5%' }]),
-    eji:    live('CDC/ATSDR Environmental Justice Index 2022', 'Verify at atsdr.cdc.gov/placeandhealth/eji', [{ label: 'EJI percentile', value: '42nd' }]),
-    ncqa:   stat('NCQA State of Health Care Quality MY 2023', 'ncqa.org/hedis', [{ label: 'Well-child visits', value: 'TBD — verify at ncqa.org' }]),
-    samhsa: stat('SAMHSA 2023 NSDUH', 'samhsa.gov/data', [{ label: 'Any mental illness', value: 'TBD — verify at samhsa.gov' }]),
+    census: live('US Census ACS', '2022 5-Year Estimates', 'U.S. Census Bureau ACS 2022 5-Year Estimates', 'Verify at data.census.gov', [
+      { label: 'Poverty rate', value: '13.5%', usValue: 'US: 12.6%', worse: true, badge: 'US' },
+      { label: 'Median household income', value: '$101,722', usValue: 'US: $74,755', worse: false },
+      { label: 'Uninsured rate', value: '5.0%', usValue: 'US: 9.2%', worse: false },
+    ]),
+    brfss:  live('CDC BRFSS', '2022 Behavioral Risk Factor Survey', 'CDC BRFSS 2022', 'Figures are DC estimates; verify at cdc.gov/brfss for current data', [{ label: 'Obesity', value: '31.2%', usValue: 'US: 30.3%', worse: true, badge: 'US' }]),
+    eji:    live('CDC Env. Justice Index', '2022 EJI Release', 'CDC/ATSDR Environmental Justice Index 2022', 'Verify at atsdr.cdc.gov/placeandhealth/eji', [{ label: 'Overall EJI burden', value: '0.68', usValue: 'US avg: 0.50', worse: true, badge: 'US' }]),
+    ncqa:   stat('NCQA HEDIS Performance', 'MY 2023 National Benchmarks', 'NCQA State of Health Care Quality MY 2023', 'ncqa.org/hedis', [{ label: 'Controlling High Blood Pressure (CBP)', value: '~60%', usValue: 'Target: 80%+', worse: true, badge: 'gap' }]),
+    samhsa: stat('SAMHSA NSDUH', '2023 National Survey', 'SAMHSA 2023 NSDUH', 'samhsa.gov/data', [{ label: 'Adults with serious mental illness (US)', value: '6.7%' }]),
     ...overrides,
   };
 }
@@ -191,18 +195,44 @@ describe('AdminBrief', () => {
       expect(cards.length).toBe(5);
     });
 
-    it('marks live sources with a Live badge and static sources with a Reference badge', async () => {
+    it('gives static (non-live) sources the distinct static card styling, live sources the default', async () => {
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelectorAll('.acb-bench-live').length).toBe(3);
-      expect(fixture.nativeElement.querySelectorAll('.acb-bench-static').length).toBe(2);
+      const allCards = fixture.nativeElement.querySelectorAll('.acb-bench-card');
+      const staticCards = fixture.nativeElement.querySelectorAll('.acb-bench-card-static');
+      expect(allCards.length).toBe(5);
+      expect(staticCards.length).toBe(2); // ncqa, samhsa
+    });
+
+    it('shows a red triangle and the US comparison for a metric where DC trails the national average', async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('US: 12.6%'); // poverty rate — worse: true
+      // 3 "worse" metrics across the fixture: census poverty rate, brfss
+      // obesity, and eji overall burden all have worse: true.
+      expect(fixture.nativeElement.querySelectorAll('.acb-bench-worse-icon').length).toBe(3);
+    });
+
+    it('does not show a worse-triangle for a metric where DC is ahead of the national average', async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const values = Array.from(fixture.nativeElement.querySelectorAll('.acb-bench-value')) as HTMLElement[];
+      const uninsuredValue = values.find(el => el.textContent?.trim() === '5.0%');
+      expect(uninsuredValue?.classList.contains('acb-bench-worse')).toBeFalse();
     });
 
     it('shows an "Unavailable" note for a source whose live fetch failed', async () => {
       surveyServiceSpy.getCommunityBenchmarks.and.resolveTo(makeBenchmarks({
         eji: {
+          title: 'CDC Env. Justice Index',
+          subtitle: '2022 EJI Release',
           source: 'CDC/ATSDR Environmental Justice Index 2022',
           citation: 'Verify at atsdr.cdc.gov/placeandhealth/eji',
           live: false,

@@ -35,7 +35,7 @@
           </button>
         </div>
         <div class="acb-pill-row">
-          <span class="acb-pill acb-pill-plain">{{ state.fmt(today.toISOString()) }}</span>
+          <span class="acb-pill acb-pill-plain">{{ fmtLong(today.toISOString()) }}</span>
           <span class="acb-pill acb-pill-teal">{{ state.total }} submissions</span>
           <span class="acb-pill acb-pill-amber">{{ state.wardsActive }} ward{{ state.wardsActive !== 1 ? 's' : '' }} active</span>
           <span class="acb-pill acb-pill-plain">{{ state.staffReporting }} staff reporting</span>
@@ -133,8 +133,8 @@
       }
 
       <!-- Community context — public data benchmarks -->
-      <div class="acb-card">
-        <h2 class="acb-card-title">Community context — public data benchmarks</h2>
+      <section class="acb-bench-section">
+        <h2 class="acb-bench-heading">Community context — public data benchmarks</h2>
 
         @if (benchmarksLoading) {
           <div class="acb-bench-loader"><mat-progress-spinner diameter="28" mode="indeterminate"></mat-progress-spinner></div>
@@ -146,29 +146,90 @@
 
         @if (!benchmarksLoading && !benchmarksError && benchmarks) {
           <div class="acb-bench-grid">
-            @for (b of [benchmarks.census, benchmarks.brfss, benchmarks.eji, benchmarks.ncqa, benchmarks.samhsa]; track b.source) {
-              <div class="acb-bench-card">
-                <div class="acb-bench-top">
-                  <span class="acb-bench-source">{{ b.source }}</span>
-                  @if (b.live) {
-                    <span class="acb-bench-badge acb-bench-live">Live</span>
-                  } @else {
-                    <span class="acb-bench-badge acb-bench-static">Reference</span>
-                  }
-                </div>
-                @if (b.error) {
-                  <div class="acb-bench-unavailable">Unavailable — {{ b.error }}</div>
-                } @else {
-                  @for (m of b.metrics; track m.label) {
-                    <div class="acb-bench-metric">
-                      <span class="acb-bench-value" [class.acb-bench-tbd]="b.placeholder">{{ m.value }}</span>
-                      <span class="acb-bench-label">{{ m.label }}</span>
+            @for (col of benchColumns; track $index) {
+              <div class="acb-bench-col">
+                @for (b of col; track b.source) {
+                  <div class="acb-bench-card" [class.acb-bench-card-static]="!b.live">
+                    <div class="acb-bench-top">
+                      <span class="acb-bench-title">{{ b.title }}</span> <span class="acb-bench-subtitle">{{ b.subtitle }}</span>
                     </div>
-                  }
+                    @if (b.error) {
+                      <div class="acb-bench-unavailable">Unavailable — {{ b.error }}</div>
+                    } @else {
+                      @for (m of b.metrics; track m.label) {
+                        <div class="acb-bench-metric-row">
+                          <span class="acb-bench-label">{{ m.label }}</span>
+                          <div class="acb-bench-value-block">
+                            <div class="acb-bench-value-line">
+                              <span class="acb-bench-value" [class.acb-bench-tbd]="b.placeholder" [class.acb-bench-worse]="m.worse">{{ m.value }}</span>
+                              @if (m.worse) {
+                                <span class="acb-bench-worse-icon">▲</span>
+                              }
+                            </div>
+                            @if (m.worse && m.badge) {
+                              <span class="acb-bench-pill">{{ m.badge }}</span>
+                            }
+                          </div>
+                          @if (m.usValue) {
+                            <span class="acb-bench-us">{{ m.usValue }}</span>
+                          }
+                        </div>
+                      }
+                    }
+                    <div class="acb-bench-citation">Source: {{ b.source }} · {{ b.citation }}</div>
+                  </div>
                 }
-                <div class="acb-bench-citation">{{ b.citation }}</div>
               </div>
             }
+          </div>
+        }
+      </section>
+
+      <!-- AI intelligence summary -->
+      <div class="acb-brief-section">
+        <div class="acb-brief-label">Select brief audience</div>
+        <div class="acb-audience-row">
+          @for (a of briefAudiences; track a) {
+            <button
+              type="button"
+              class="acb-audience-pill"
+              [class.acb-audience-pill-active]="selectedAudience === a"
+              (click)="selectAudience(a)">
+              {{ a }}
+            </button>
+          }
+        </div>
+
+        @if (!briefGenerating && !briefSummary) {
+          <button type="button" class="acb-generate-btn" (click)="generateBrief()">
+            <mat-icon>auto_awesome</mat-icon> Generate AI intelligence summary
+          </button>
+        }
+
+        @if (briefError) {
+          <div class="acb-bench-error">{{ briefError }}</div>
+        }
+
+        @if (briefGenerating) {
+          <div class="acb-brief-card">
+            <div class="acb-brief-card-title">
+              <span class="acb-brief-badge"><mat-icon>auto_awesome</mat-icon></span>
+              AI INTELLIGENCE SUMMARY
+            </div>
+            <div class="acb-brief-loading">Generating intelligence summary from your field data…</div>
+          </div>
+        }
+
+        @if (!briefGenerating && briefSummary) {
+          <div class="acb-brief-card">
+            <div class="acb-brief-card-title">
+              <span class="acb-brief-badge"><mat-icon>auto_awesome</mat-icon></span>
+              AI INTELLIGENCE SUMMARY
+            </div>
+            <div class="acb-brief-text">{{ briefSummary }}</div>
+            <button type="button" class="acb-brief-regenerate" (click)="generateBrief()">
+              <mat-icon>refresh</mat-icon> Regenerate
+            </button>
           </div>
         }
       </div>
@@ -196,6 +257,11 @@
           }
         </div>
       }
+
+      <!-- Footer -->
+      <div class="acb-footer">
+        WellCentric Community Intelligence Platform · Washington, DC · Data refreshed {{ fmtTime(today.toISOString()) }}
+      </div>
 
     }
 

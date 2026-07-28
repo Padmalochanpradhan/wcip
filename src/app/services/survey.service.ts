@@ -194,6 +194,44 @@ export class SurveyService {
     return JSON.parse(message.content[0].text);
   }
 
+  async generateIntelligenceBrief(audience: 'Health Plan' | 'DC Government' | 'Both', dataSummary: string): Promise<string> {
+    const audienceFraming: Record<'Health Plan' | 'DC Government' | 'Both', string> = {
+      'Health Plan': 'Medicaid and commercial health plan medical directors and care management leadership.',
+      'DC Government': 'DC government public health and social services leadership.',
+      'Both': 'a joint audience of health plan medical directors and DC government public health leadership.',
+    };
+    const paragraph3ByAudience: Record<'Health Plan' | 'DC Government' | 'Both', string> = {
+      'Health Plan': 'Recommend 2 specific, actionable interventions for a health plan — focus on care management opportunities, HEDIS/Star Ratings implications, member outreach strategies, value-based care levers, and network adequacy considerations. Reference DC HEDIS diabetes priority measures (KED — Kidney Health Evaluation for Patients with Diabetes; EED — Eye Exam for Patients with Diabetes; HBD — Hemoglobin A1c Control for Patients with Diabetes) where food access or transportation signals appear in the field data, since these connect directly to those signals. Note that WellCentricPulse supports NCQA Community Focused Care accreditation requirements by providing documented community intelligence at the ward level.',
+      'DC Government': 'Recommend 2 specific, actionable interventions for DC government leadership — focus on cross-agency coordination, infrastructure and resource-allocation opportunities, and policy levers. Cite the specific wards where the case for investment is strongest.',
+      'Both': 'Recommend 2 specific, actionable interventions that span both audiences — one clinical/care-management lever for a health plan and one public infrastructure/policy lever for DC government — and note where the two could coordinate jointly.',
+    };
+    const payload = {
+      action: 'analyze',
+      max_tokens: 1500,
+      system: `You are a senior intelligence analyst for WellCentric Health Group DC, a community health consulting firm operating in Washington DC. Based on the real field data and public benchmark data provided below, write an executive intelligence brief tailored for ${audienceFraming[audience]}
+
+Open with a title, then a short header block naming the audience and reference period, then exactly 3 paragraphs:
+
+Paragraph 1: Summarize what the field team observed across DC wards — the human conditions on the ground.
+Paragraph 2: Identify the 2-3 most critical patterns and their direct implications for health outcomes and community wellbeing. Where field observations align with or exceed the public data benchmarks provided, call that out explicitly — it validates the field observations with population-level evidence.
+Paragraph 3: ${paragraph3ByAudience[audience]}
+
+Write in authoritative, clear prose — no bullet points. Cite specific wards where relevant. This should read like it came from a senior advisor who has been on the ground.
+
+REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the underlying counts provided (state the count and total, and a ward comparison, rather than a bare percentage) wherever the data below supports it. Do not invent statistics beyond what is provided below.`,
+      messages: [{ role: 'user', content: dataSummary }],
+    };
+    const res = await firstValueFrom(
+      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(timeout(90000))
+    );
+    const message = res?.content
+      ? res
+      : typeof res?.body === 'string'
+        ? JSON.parse(res.body)
+        : res?.body;
+    return message.content[0].text;
+  }
+
   async importAirtableData(rows: AirtableRow[]): Promise<AirtableImportResult> {
     const res = await firstValueFrom(
       this.http.post<any>(this.url('WCimportSurveyData'), JSON.stringify({ rows }), { headers: this.headers }).pipe(timeout(60000))

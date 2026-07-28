@@ -8,6 +8,12 @@ const conn  = require('/opt/config.json');
 
   Returns ALL submissions newest-first, with survey title,
   ward name, and staff name resolved via JOIN.
+
+  survey_title resolves to the survey's short_title when the admin has
+  set one (Overview/Ward Breakdown/Submissions are dense views with no
+  room for long titles like "Narrative Field Input"), falling back to
+  the full title otherwise. This is admin-only — WCgetSubmissions.js and
+  WCgetSubmissionDetail.js (field-facing) always return the full title.
 */
 
 const CORS = {
@@ -42,7 +48,7 @@ exports.handler = async (event) => {
          ss.ai_analysis,
          ss.submitted_at,
          ss.created_at,
-         s.title   AS survey_title,
+         COALESCE(NULLIF(s.short_title, ''), s.title) AS survey_title,
          w.name    AS ward_name,
          u.name  AS staff_name,
          u.email AS staff_email

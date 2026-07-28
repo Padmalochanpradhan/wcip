@@ -133,12 +133,20 @@ export interface SurveySubmission {
 // Brief. census/brfss/eji are fetched live server-side; ncqa/samhsa have no
 // public API and are static, cited reference figures (see WCGetCommunityBenchmarks.js).
 export interface CommunityBenchmark {
-  source: string;
+  title: string;    // short card heading, e.g. "US Census ACS"
+  subtitle: string;  // e.g. "2022 5-Year Estimates"
+  source: string;    // full source name, used in the "Source: ..." citation line
   citation: string;
   live: boolean;
   placeholder?: boolean; // true when metrics[].value has not been verified against a real source yet
   error?: string;        // set when a live fetch failed
-  metrics: { label: string; value: string }[];
+  metrics: {
+    label: string;
+    value: string;
+    usValue?: string; // comparison value, e.g. "US: 12.6%" or "Target: 80%+"
+    worse?: boolean;  // true when DC trails the comparison on a metric where higher is bad
+    badge?: string;   // short pill shown next to a "worse" value, e.g. "US" or "gap"
+  }[];
 }
 
 export interface CommunityBenchmarks {

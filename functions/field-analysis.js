@@ -86,7 +86,7 @@ exports.handler = async (event) => {
         },
         {
           model:      'claude-sonnet-4-6',
-          max_tokens: 700,
+          max_tokens: body.max_tokens || 700,
           system:     body.system,
           messages:   body.messages
         }

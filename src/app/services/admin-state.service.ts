@@ -180,12 +180,17 @@ export class AdminStateService {
       .sort((a, b) => b.count - a.count)
       .map(st => ({ ...st, pct: Math.round(st.count / maxCount * 100) }));
 
-    // Trust distribution
-    const hi  = s.filter(x => this.trust(x) === 'high').length;
-    const mid = s.filter(x => this.trust(x) === 'moderate').length;
-    const lo  = s.filter(x => this.trust(x) === 'low').length;
+    // Trust distribution & sentiment breakdown — narrative submissions only.
+    // Trust/sentiment represent what a resident expresses in an interview;
+    // an environmental scan is a physical site observation with no
+    // resident opinion behind it, so scans are excluded from both.
+    const narrativeSubs = s.filter(x => x.survey_title?.toLowerCase().includes('narrative'));
+
+    const hi  = narrativeSubs.filter(x => this.trust(x) === 'high').length;
+    const mid = narrativeSubs.filter(x => this.trust(x) === 'moderate').length;
+    const lo  = narrativeSubs.filter(x => this.trust(x) === 'low').length;
     const mt  = Math.max(hi, mid, lo, 1);
-    const tot = s.length || 1;
+    const tot = narrativeSubs.length || 1;
     this.trustBars = [
       { label: 'High',     count: hi,  pct: hi  / mt * 100, color: '#1d9e75', share: `${Math.round(hi  / tot * 100)}%` },
       { label: 'Moderate', count: mid, pct: mid / mt * 100, color: '#E6A817', share: `${Math.round(mid / tot * 100)}%` },
@@ -193,10 +198,10 @@ export class AdminStateService {
     ];
 
     // Sentiment distribution
-    const sp = s.filter(x => this.sentiment(x) === 'positive').length;
-    const sm = s.filter(x => this.sentiment(x) === 'mixed').length;
-    const sn = s.filter(x => this.sentiment(x) === 'negative').length;
-    const su = s.filter(x => this.sentiment(x) === 'urgent').length;
+    const sp = narrativeSubs.filter(x => this.sentiment(x) === 'positive').length;
+    const sm = narrativeSubs.filter(x => this.sentiment(x) === 'mixed').length;
+    const sn = narrativeSubs.filter(x => this.sentiment(x) === 'negative').length;
+    const su = narrativeSubs.filter(x => this.sentiment(x) === 'urgent').length;
     const ms = Math.max(sp, sm, sn, su, 1);
     this.sentimentBars = [
       { label: 'Positive', count: sp, pct: sp / ms * 100, color: '#1d9e75' },
@@ -211,24 +216,28 @@ export class AdminStateService {
       .sort((a, b) => (b.submitted_at || b.created_at) > (a.submitted_at || a.created_at) ? 1 : -1)
       .slice(0, 8);
 
-    // Top themes — same category-preferring-with-themes-fallback rule as the
-    // per-ward chips (see the ward stats loop above), aggregated globally.
-    const themeMap = new Map<string, number>();
+    // Top themes — always the granular AI-generated themes, never the broad
+    // Topic/category bucket used for the ward chips above. Mixing the two
+    // let one broad category (e.g. "Environmental") dominate the list and
+    // drown out specific signals like "Public safety" or "Housing
+    // deterioration". Labels are normalized (snake_case -> spaced, sentence
+    // case) since the AI's free-text theme output isn't consistently
+    // formatted between submissions.
+    const themeMap = new Map<string, { label: string; count: number }>();
     for (const x of s) {
-      const category = x.ai_analysis?.category;
-      if (category) {
-        themeMap.set(category, (themeMap.get(category) || 0) + 1);
-      } else {
-        for (const theme of (x.ai_analysis?.themes ?? [])) {
-          themeMap.set(theme, (themeMap.get(theme) || 0) + 1);
-        }
+      for (const raw of (x.ai_analysis?.themes ?? [])) {
+        const key = raw.trim().toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ');
+        if (!key) continue;
+        const entry = themeMap.get(key);
+        if (entry) entry.count++;
+        else themeMap.set(key, { label: key.charAt(0).toUpperCase() + key.slice(1), count: 1 });
       }
     }
     const themeTotal = s.length || 1;
-    this.topThemes = [...themeMap.entries()]
-      .sort((a, b) => b[1] - a[1])
+    this.topThemes = [...themeMap.values()]
+      .sort((a, b) => b.count - a.count)
       .slice(0, 8)
-      .map(([label, count]) => ({ label, count, pct: Math.round(count / themeTotal * 100) }));
+      .map(({ label, count }) => ({ label, count, pct: Math.round(count / themeTotal * 100) }));
   }
 
   isUrgent(s: SurveySubmission): boolean {

@@ -5,8 +5,8 @@ const conn  = require('/opt/config.json');
   Lambda: WCmanageSurveys-prod
   Handles all survey CRUD via the action field:
 
-  action: 'create_survey'    { title, slug, description, survey_type, icon, daily_prompt, status }
-  action: 'update_survey'    { id, title, description, survey_type, icon, daily_prompt, status }
+  action: 'create_survey'    { title, short_title, slug, description, survey_type, icon, daily_prompt, status }
+  action: 'update_survey'    { id, title, short_title, description, survey_type, icon, daily_prompt, status }
   action: 'create_section'   { survey_id, title, subtitle, icon, badge_label, is_collapsible, is_required, display_order }
   action: 'update_section'   { id, title, subtitle, icon, badge_label, is_collapsible, is_required, display_order }
   action: 'create_question'  { survey_id, section_id, label, question_type, helper_text, placeholder, is_required, display_order, options[] }
@@ -47,24 +47,24 @@ exports.handler = async (event) => {
 
     // ── CREATE SURVEY ────────────────────────────────────────────
     if (action === 'create_survey') {
-      const { title, slug, description, survey_type, icon, daily_prompt, status, location_id } = body;
+      const { title, short_title, slug, description, survey_type, icon, daily_prompt, status, location_id } = body;
       if (!title) return bad('title is required');
       const [res] = await db.execute(
-        `INSERT INTO surveys (title, slug, description, survey_type, icon, daily_prompt, status, location_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [title, slug || title.toLowerCase().replace(/\s+/g,'-'), description||null, survey_type||'general', icon||'pencil', daily_prompt||null, status||'draft', location_id||null]
+        `INSERT INTO surveys (title, short_title, slug, description, survey_type, icon, daily_prompt, status, location_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [title, short_title||null, slug || title.toLowerCase().replace(/\s+/g,'-'), description||null, survey_type||'general', icon||'pencil', daily_prompt||null, status||'draft', location_id||null]
       );
       return ok({ id: res.insertId });
     }
 
     // ── UPDATE SURVEY ────────────────────────────────────────────
     if (action === 'update_survey') {
-      const { id, title, description, survey_type, icon, daily_prompt, status, location_id } = body;
+      const { id, title, short_title, description, survey_type, icon, daily_prompt, status, location_id } = body;
       if (!id) return bad('id is required');
       await db.execute(
-        `UPDATE surveys SET title=?, description=?, survey_type=?, icon=?, daily_prompt=?, status=?, location_id=?, updated_at=NOW()
+        `UPDATE surveys SET title=?, short_title=?, description=?, survey_type=?, icon=?, daily_prompt=?, status=?, location_id=?, updated_at=NOW()
          WHERE id=?`,
-        [title, description||null, survey_type, icon, daily_prompt||null, status, location_id||null, id]
+        [title, short_title||null, description||null, survey_type, icon, daily_prompt||null, status, location_id||null, id]
       );
       return ok({});
     }

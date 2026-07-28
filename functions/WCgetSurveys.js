@@ -32,6 +32,7 @@ exports.handler = async (event) => {
       SELECT
         s.id,
         s.title,
+        s.short_title,
         s.slug,
         s.description,
         s.icon,
