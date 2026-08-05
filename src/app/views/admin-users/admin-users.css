@@ -10,7 +10,7 @@
   font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; margin-bottom: 8px; display: block;
 }
 
-.au-title { font-size: 22px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px; }
+.au-title { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; color: #1a1a1a; margin: 0 0 4px; }
 .au-sub { font-size: 13px; color: #888; margin: 0; }
 
 .au-header-right {

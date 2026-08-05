@@ -151,6 +151,10 @@
             <div class="aov-uc-date">{{ state.fmt(sub.submitted_at || sub.created_at) }}</div>
           </div>
 
+          @if (state.headline(sub)) {
+            <div class="aov-uc-headline">{{ state.headline(sub) }}</div>
+          }
+
           @if (sub.ai_analysis?.summary) {
             <div class="aov-uc-ai">{{ sub.ai_analysis!.summary.slice(0, 160) }}{{ sub.ai_analysis!.summary.length > 160 ? '…' : '' }}</div>
           }

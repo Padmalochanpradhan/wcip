@@ -1,7 +1,7 @@
 .ast-page { padding: 28px 32px 40px; }
 
 .ast-page-head { margin-bottom: 24px; }
-.ast-page-title { font-size: 24px; font-weight: 700; color: #085041; margin: 0 0 4px; }
+.ast-page-title { font-family: 'DM Serif Display', serif; font-size: 24px; font-weight: 400; color: #085041; margin: 0 0 4px; }
 .ast-page-sub   { font-size: 13px; color: #888; margin: 0; }
 
 .ast-loader { display: flex; justify-content: center; padding: 80px; }
@@ -30,9 +30,11 @@
   text-align: left;
   border-bottom: 1px solid #f0f2f4;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ast-th-name { padding-left: 24px; width: 22%; }
-.ast-th-act  { width: 24%; }
+.ast-th-name { padding-left: 24px; width: 16%; }
+.ast-th-act  { width: 30%; text-align: center; }
 .ast-th-num  { text-align: center; width: 10.5%; }
 .ast-th-date { text-align: center; padding-right: 24px; width: 12%; }
 
@@ -46,6 +48,8 @@
   font-weight: 400;
   color: #1a1a1a;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ast-td-num {

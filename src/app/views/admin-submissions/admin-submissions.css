@@ -1,4 +1,4 @@
-.as-page { padding: 8px 20px 32px; max-width: 1100px; margin: 0 auto; }
+.as-page { padding: 28px 32px 40px; }
 
 /* ── Quick filter chips ── */
 .as-chips {
@@ -146,7 +146,7 @@
   font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; margin-bottom: 10px; display: block;
 }
 
-.as-title { font-size: 22px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px; }
+.as-title { font-family: 'DM Serif Display', serif; font-size: 24px; font-weight: 400; color: #085041; margin: 0 0 4px; }
 .as-sub { font-size: 13px; color: #888; margin: 0; }
 
 .as-loader { display: flex; justify-content: center; padding: 48px; }
@@ -172,7 +172,7 @@
 .as-uc-dim  { color: #888; }
 .as-uc-date { font-size: 12px; color: #bbb; flex-shrink: 0; }
 
-.as-uc-headline { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+.as-uc-headline { font-size: 15px; font-weight: 400; color: #1a1a1a; margin-bottom: 6px; }
 
 .as-uc-ai {
   font-size: 12.5px; color: #1d9e75; font-style: italic;

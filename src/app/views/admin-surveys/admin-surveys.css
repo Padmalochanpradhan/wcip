@@ -2,7 +2,7 @@
 
 .asv-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
 .asv-back { background: none; border: none; color: #1d9e75; font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; margin-bottom: 8px; display: block; }
-.asv-title { font-size: 22px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px; }
+.asv-title { font-family: 'DM Serif Display', serif; font-size: 22px; font-weight: 400; color: #1a1a1a; margin: 0 0 4px; }
 .asv-sub { font-size: 13px; color: #888; margin: 0; }
 .asv-header-actions { display: flex; align-items: center; gap: 10px; align-self: center; flex-wrap: wrap; }
 .asv-create-btn { display: flex; align-items: center; gap: 6px; background: #6a1b9a; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; }

@@ -55,14 +55,13 @@ export class AdminBrief implements OnInit {
     await Promise.all([this.state.load(), this.loadBenchmarks()]);
   }
 
-  // Fixed 3-column layout: Census alone, BRFSS alone, then EJI/NCQA/SAMHSA
-  // stacked together in the third column.
+  // Fixed 3-column layout: Census + NCQA, BRFSS + SAMHSA, then EJI alone.
   get benchColumns(): CommunityBenchmark[][] {
     if (!this.benchmarks) return [];
     return [
-      [this.benchmarks.census],
-      [this.benchmarks.brfss],
-      [this.benchmarks.eji, this.benchmarks.ncqa, this.benchmarks.samhsa],
+      [this.benchmarks.census, this.benchmarks.ncqa],
+      [this.benchmarks.brfss, this.benchmarks.samhsa],
+      [this.benchmarks.eji],
     ];
   }
 

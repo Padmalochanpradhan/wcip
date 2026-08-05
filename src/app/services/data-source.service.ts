@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { firstValueFrom, timeout } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { AppEnvService } from './app-env.service';
+import { withTimeout } from '../utilities/with-timeout';
 import { DataSourcePlugin, DataResult } from '../models/data-source.models';
 import { CensusACSSource } from './sources/census-acs.source';
 import { BRFSSSource }     from './sources/brfss.source';
@@ -48,7 +49,7 @@ export class DataSourceService {
         proxyUrl,
         JSON.stringify({ url: externalUrl }),
         { headers: this.headers }
-      ).pipe(timeout(30000))
+      ).pipe(withTimeout(30000))
     );
 
     // Unwrap Lambda proxy response

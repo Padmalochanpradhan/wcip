@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { firstValueFrom, timeout, BehaviorSubject } from 'rxjs';
+import { firstValueFrom, BehaviorSubject } from 'rxjs';
 import { AppEnvService } from './app-env.service';
+import { withTimeout } from '../utilities/with-timeout';
 import { Survey, SurveyDetail, Ward, Location, SubmissionPayload, SurveySubmission, AirtableRow, AirtableImportResult, CommunityBenchmarks } from '../models/survey.models';
 
 @Injectable({ providedIn: 'root' })
@@ -23,7 +24,7 @@ export class SurveyService {
 
   async getSurveys(): Promise<Survey[]> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetSurveys'), '{}', { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetSurveys'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -32,7 +33,7 @@ export class SurveyService {
 
   async getSurveyDetail(id: number): Promise<SurveyDetail> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetSurveyDetail'), JSON.stringify({ id }), { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetSurveyDetail'), JSON.stringify({ id }), { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     return typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -40,7 +41,7 @@ export class SurveyService {
 
   async getWards(): Promise<Ward[]> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetWards'), '{}', { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetWards'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -49,7 +50,7 @@ export class SurveyService {
 
   async getLocations(): Promise<Location[]> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetLocations'), '{}', { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetLocations'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -58,7 +59,7 @@ export class SurveyService {
 
   async getTodayCount(userId: number): Promise<number> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetTodayCount'), JSON.stringify({ user_id: userId }), { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetTodayCount'), JSON.stringify({ user_id: userId }), { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -73,20 +74,20 @@ export class SurveyService {
 
   async submitSurvey(payload: SubmissionPayload): Promise<any> {
     return firstValueFrom(
-      this.http.post<any>(this.url('survey-submit'), JSON.stringify(payload), { headers: this.headers }).pipe(timeout(60000))
+      this.http.post<any>(this.url('survey-submit'), JSON.stringify(payload), { headers: this.headers }).pipe(withTimeout(60000))
     );
   }
 
   async manageSurvey(payload: any): Promise<any> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCmanageSurveys'), JSON.stringify(payload), { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCmanageSurveys'), JSON.stringify(payload), { headers: this.headers }).pipe(withTimeout(30000))
     );
     return this.unwrapLambda(res);
   }
 
   async getAllSubmissions(): Promise<SurveySubmission[]> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetAllSubmissions'), '{}', { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetAllSubmissions'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -98,7 +99,7 @@ export class SurveyService {
 
   async getSubmissions(userId: number): Promise<SurveySubmission[]> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetSubmissions'), JSON.stringify({ user_id: userId }), { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetSubmissions'), JSON.stringify({ user_id: userId }), { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -110,7 +111,7 @@ export class SurveyService {
 
   async getCommunityBenchmarks(): Promise<CommunityBenchmarks | null> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCGetCommunityBenchmarks'), '{}', { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCGetCommunityBenchmarks'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -119,7 +120,7 @@ export class SurveyService {
 
   async getSubmissionDetail(id: number): Promise<SurveySubmission> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCgetSubmissionDetail'), JSON.stringify({ id }), { headers: this.headers }).pipe(timeout(30000))
+      this.http.post<any>(this.url('WCgetSubmissionDetail'), JSON.stringify({ id }), { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -139,7 +140,7 @@ export class SurveyService {
 
   async flagSubmission(id: number): Promise<void> {
     await firstValueFrom(
-      this.http.post<any>(this.url('WCupdateSubmissionStatus'), JSON.stringify({ id, status: 'flagged' }), { headers: this.headers }).pipe(timeout(15000))
+      this.http.post<any>(this.url('WCupdateSubmissionStatus'), JSON.stringify({ id, status: 'flagged' }), { headers: this.headers }).pipe(withTimeout(15000))
     );
   }
 
@@ -158,7 +159,7 @@ export class SurveyService {
       }]
     };
     const res = await firstValueFrom(
-      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(timeout(60000))
+      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(withTimeout(60000))
     );
     // Unwrap Lambda proxy response ({ statusCode, body: "..." }) or use direct Claude message
     const message = res?.content
@@ -184,7 +185,7 @@ export class SurveyService {
       }]
     };
     const res = await firstValueFrom(
-      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(timeout(60000))
+      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(withTimeout(60000))
     );
     const message = res?.content
       ? res
@@ -222,7 +223,7 @@ REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the unde
       messages: [{ role: 'user', content: dataSummary }],
     };
     const res = await firstValueFrom(
-      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(timeout(90000))
+      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(withTimeout(90000))
     );
     const message = res?.content
       ? res
@@ -234,7 +235,7 @@ REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the unde
 
   async importAirtableData(rows: AirtableRow[]): Promise<AirtableImportResult> {
     const res = await firstValueFrom(
-      this.http.post<any>(this.url('WCimportSurveyData'), JSON.stringify({ rows }), { headers: this.headers }).pipe(timeout(60000))
+      this.http.post<any>(this.url('WCimportSurveyData'), JSON.stringify({ rows }), { headers: this.headers }).pipe(withTimeout(60000))
     );
     return this.unwrapLambda(res);
   }
@@ -245,7 +246,7 @@ REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the unde
         this.env.fieldApiUrl(),
         JSON.stringify({ action: 'save', fields }),
         { headers: this.headers }
-      ).pipe(timeout(30000))
+      ).pipe(withTimeout(30000))
     );
   }
 }

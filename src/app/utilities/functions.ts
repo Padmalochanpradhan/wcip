@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { firstValueFrom, timeout } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { AppEnvService } from '../services/app-env.service';
+import { withTimeout } from './with-timeout';
 
 export async function commonPostApi<T>(
   http: HttpClient,
@@ -27,7 +28,7 @@ export async function commonPostApi<T>(
 
   try {
     return await firstValueFrom(
-      http.post<T>(url, JSON.stringify(body), { headers }).pipe(timeout(90000))
+      http.post<T>(url, JSON.stringify(body), { headers }).pipe(withTimeout(90000))
     );
   } catch (err: any) {
     // Status 0 = browser blocked the response (CORS missing or network error).

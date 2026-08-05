@@ -16,7 +16,8 @@
 
 .de-title {
   display: flex; align-items: center; gap: 8px;
-  font-size: 20px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px;
+  font-family: 'DM Serif Display', serif;
+  font-size: 20px; font-weight: 400; color: #1a1a1a; margin: 0 0 4px;
 }
 .de-title mat-icon { color: #1d9e75; }
 .de-sub { font-size: 13px; color: #888; margin: 0; }

@@ -138,16 +138,13 @@ export class AdminStateService {
       else w.scans++;
       if (this.trust(x) === 'low') w.lowTrust++;
       if (x.user_id) w.staffIds.add(x.user_id);
-      // Prefer the broad content category (Airtable "Topic") for the ward chips;
-      // fall back to granular AI themes for rows imported before category capture
-      // existed, or scan rows, which have no Topic column.
+      // Ward chips show only the broad content category (Airtable "Topic"), never
+      // the granular AI themes (those are full insight sentences for scan rows,
+      // e.g. "High Fast Food Density Offsets..." — see topThemes below for why
+      // the two are kept separate). Rows with no category simply contribute no chip.
       const category = x.ai_analysis?.category;
       if (category) {
         w.themes.set(category, (w.themes.get(category) || 0) + 1);
-      } else {
-        for (const theme of (x.ai_analysis?.themes ?? [])) {
-          w.themes.set(theme, (w.themes.get(theme) || 0) + 1);
-        }
       }
       const title = x.survey_title || 'Field Scan';
       w.surveyMap.set(title, (w.surveyMap.get(title) ?? 0) + 1);
@@ -220,14 +217,14 @@ export class AdminStateService {
     // Topic/category bucket used for the ward chips above. Mixing the two
     // let one broad category (e.g. "Environmental") dominate the list and
     // drown out specific signals like "Public safety" or "Housing
-    // deterioration". Labels are normalized (snake_case -> spaced, sentence
-    // case) since the AI's free-text theme output isn't consistently
-    // formatted between submissions.
+    // deterioration". Case is preserved (only underscores -> spaces) rather
+    // than normalized to lowercase, and single/double-char fragments are
+    // dropped — this matches the reference WCIP brief's grouping exactly.
     const themeMap = new Map<string, { label: string; count: number }>();
     for (const x of s) {
       for (const raw of (x.ai_analysis?.themes ?? [])) {
-        const key = raw.trim().toLowerCase().replace(/_/g, ' ').replace(/\s+/g, ' ');
-        if (!key) continue;
+        const key = raw.trim().replace(/_/g, ' ');
+        if (key.length <= 2) continue;
         const entry = themeMap.get(key);
         if (entry) entry.count++;
         else themeMap.set(key, { label: key.charAt(0).toUpperCase() + key.slice(1), count: 1 });

@@ -337,15 +337,15 @@
 .acb-bench-error  { font-size: 13px; color: #b00; padding: 8px 0; }
 
 .acb-bench-grid {
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: auto auto;
   gap: 16px;
 }
 
 .acb-bench-col {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
+  display: grid;
+  grid-template-rows: subgrid;
   min-width: 0;
   background: #fdfcf9;
   border: 1px solid #e8ecef;
@@ -507,10 +507,11 @@
   .acb-page { padding: 16px 12px 72px; }
   .acb-charts-row { grid-template-columns: 1fr; }
   .acb-stats-row { grid-template-columns: repeat(2, 1fr); }
-  .acb-bench-grid { flex-direction: column; }
+  .acb-bench-grid { grid-template-columns: 1fr; grid-template-rows: none; }
+  .acb-bench-col { grid-row: auto !important; grid-template-rows: none; }
 }
 
 @media (max-width: 1100px) and (min-width: 768px) {
-  .acb-bench-grid { flex-wrap: wrap; }
-  .acb-bench-col { flex: 1 1 45%; }
+  .acb-bench-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
+  .acb-bench-col { grid-row: auto !important; grid-template-rows: none; }
 }

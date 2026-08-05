@@ -6,28 +6,45 @@
   position: relative;
 }
 
-/* ── Sidebar ── */
+/* ── Sidebar ──
+   .aid-sidebar is purely a positioning shell (width/sticky-or-fixed/background).
+   .aid-sidebar-scroll is the actual scrollable box. They're kept separate
+   because on mobile .aid-sidebar also gets a `transform` for its slide-in
+   animation, and WebKit has a long-standing bug where an element that is both
+   `position: fixed` and has an active `transform` fails to honor its own
+   `overflow-y: auto` touch/momentum scrolling. This hits WKWebView-based iOS
+   browsers (Chrome, Firefox, etc. on iPhone all wrap WKWebView) more reliably
+   than Safari's own renderer, which is why Safari can look fine while Chrome
+   on the same iPhone doesn't. Splitting the transform (outer) from the scroll
+   (inner, untransformed) sidesteps it. Confirmed via headless testing that
+   this split doesn't affect desktop or Android/Chromium touch scroll. */
 .aid-sidebar {
-  width: 220px;
-  min-width: 220px;
+  width: 250px;
+  min-width: 250px;
   background: #fff;
   border-right: 1px solid #e4e8ec;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 0 24px;
   position: sticky;
   top: 0;
   align-self: flex-start;
   height: calc(100vh - 52px);
+}
+
+.aid-sidebar-scroll {
+  height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 24px;
   scrollbar-width: thin;
   scrollbar-color: #d0d5da transparent;
 }
 
-.aid-sidebar::-webkit-scrollbar { width: 6px; }
-.aid-sidebar::-webkit-scrollbar-track { background: transparent; }
-.aid-sidebar::-webkit-scrollbar-thumb { background: #d0d5da; border-radius: 3px; }
-.aid-sidebar::-webkit-scrollbar-thumb:hover { background: #b8bfc6; }
+.aid-sidebar-scroll::-webkit-scrollbar { width: 1px; }
+.aid-sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+.aid-sidebar-scroll::-webkit-scrollbar-thumb { background: #d0d5da; border-radius: 3px; }
+.aid-sidebar-scroll::-webkit-scrollbar-thumb:hover { background: #b8bfc6; }
 
 .aid-nav-section {
   padding: 0 12px 12px;
@@ -49,7 +66,8 @@
 .aid-nav-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px;
   width: 100%;
   text-align: left;
   background: none;
@@ -66,6 +84,10 @@
   font-size: 18px; width: 18px; height: 18px; color: #888; flex-shrink: 0;
 }
 
+.aid-nav-item span:not(.aid-badge-urg) {
+  white-space: nowrap;
+}
+
 .aid-nav-item:hover { background: #f5f8f7; color: #1d9e75; }
 .aid-nav-item:hover mat-icon { color: #1d9e75; }
 
@@ -79,6 +101,7 @@
 
 .aid-badge-urg {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: 10px;
   font-weight: 700;
   background: #fdecea;
@@ -178,7 +201,14 @@
   min-width: 0;
   overflow-y: auto;
   height: calc(100vh - 52px);
+  scrollbar-width: thin;
+  scrollbar-color: #d0d5da transparent;
 }
+
+.aid-main::-webkit-scrollbar { width: 1px; }
+.aid-main::-webkit-scrollbar-track { background: transparent; }
+.aid-main::-webkit-scrollbar-thumb { background: #d0d5da; border-radius: 3px; }
+.aid-main::-webkit-scrollbar-thumb:hover { background: #b8bfc6; }
 
 /* ── Backdrop (mobile only) ── */
 .aid-backdrop {
@@ -196,9 +226,13 @@
 
 /* ── Mobile (≤767px) — overlay sidebar ── */
 @media (max-width: 767px) {
-  .aid-shell {
-    flex-direction: column;
-  }
+  /* .aid-shell stays row-direction (its default) — the sidebar below is an
+     out-of-flow fixed overlay on mobile, so .aid-main is the only real flex
+     child. Switching to column here used to make `height` the main axis,
+     which put .aid-main's explicit height behind its flex-basis (flex: 1 ==
+     flex-basis: 0%), collapsing it to content size and breaking its internal
+     scroll — the page just got clipped by .al-content's overflow: hidden
+     with nothing left to scroll it. */
 
   /* Sidebar becomes a fixed overlay that slides in from the left */
   .aid-sidebar {
@@ -229,10 +263,5 @@
     top: 52px;
     background: rgba(0,0,0,0.4);
     z-index: 150;
-  }
-
-  .aid-main {
-    height: auto;
-    overflow-y: visible;
   }
 }
