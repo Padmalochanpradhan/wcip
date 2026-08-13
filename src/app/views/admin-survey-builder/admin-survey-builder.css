@@ -1,4 +1,4 @@
-.ab-page { padding: 8px 20px 40px; max-width: 1100px; margin: 0 auto; }
+.ab-page { padding: 28px 32px 40px; }
 .ab-loader { display: flex; justify-content: center; padding: 48px; }
 .ab-error { display: flex; align-items: center; gap: 8px; color: #b00; padding: 24px 0; }
 .ab-back { background: none; border: none; color: #1d9e75; font-size: 14px; font-weight: 500; cursor: pointer; padding: 0; margin-bottom: 16px; display: block; }

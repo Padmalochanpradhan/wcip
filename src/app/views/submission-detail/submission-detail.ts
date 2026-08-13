@@ -18,11 +18,18 @@ export class SubmissionDetail implements OnInit {
   isLoading = true;
   loadError = '';
 
+  // Captured on arrival so goBack() can hand it straight back to the list — see
+  // AdminSubmissions.openDetail()/constructor() for why this round trip matters, and
+  // why getCurrentNavigation() (not window.history.state) is used to read it.
+  private readonly returnFilters: any;
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly surveyService: SurveyService
-  ) {}
+  ) {
+    this.returnFilters = (this.router.getCurrentNavigation()?.extras?.state as any)?.returnFilters;
+  }
 
   async ngOnInit() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -37,7 +44,10 @@ export class SubmissionDetail implements OnInit {
 
   goBack() {
     const isAdmin = this.router.url.startsWith('/admin');
-    this.router.navigate([isAdmin ? '/admin/submissions' : '/submissions']);
+    this.router.navigate(
+      [isAdmin ? '/admin/submissions' : '/submissions'],
+      this.returnFilters ? { state: { returnFilters: this.returnFilters } } : undefined
+    );
   }
 
   statusClass(status: string): string {

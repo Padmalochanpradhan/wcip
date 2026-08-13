@@ -19,6 +19,7 @@ import { AdminImport } from './views/admin-import/admin-import';
 import { AdminPageAccess } from './views/admin-page-access/admin-page-access';
 import { DataExplorer } from './views/data-explorer/data-explorer';
 import { AdminBrief } from './views/admin-brief/admin-brief';
+import { AdminCmBrief } from './views/admin-cm-brief/admin-cm-brief';
 import { authGuard } from './shared/guards/auth.guard';
 import { guestGuard } from './shared/guards/guest.guard';
 import { ChangePassword } from './views/change-password/change-password';
@@ -48,6 +49,7 @@ export const routes: Routes = [
     ]
   },
   { path: 'admin/brief', component: AdminBrief, canActivate: [authGuard] },
+  { path: 'admin/cm-brief', component: AdminCmBrief, canActivate: [authGuard] },
   {
     path: 'admin',
     component: AdminLayout,

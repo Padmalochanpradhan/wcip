@@ -209,7 +209,7 @@ export class SurveyService {
     const payload = {
       action: 'analyze',
       max_tokens: 1500,
-      system: `You are a senior intelligence analyst for WellCentric Health Group DC, a community health consulting firm operating in Washington DC. Based on the real field data and public benchmark data provided below, write an executive intelligence brief tailored for ${audienceFraming[audience]}
+      system: `You are a senior intelligence analyst for WellCentricPulse™ Health Group DC, a community health consulting firm operating in Washington DC. Based on the real field data and public benchmark data provided below, write an executive intelligence brief tailored for ${audienceFraming[audience]}
 
 Open with a title, then a short header block naming the audience and reference period, then exactly 3 paragraphs:
 
@@ -220,6 +220,50 @@ Paragraph 3: ${paragraph3ByAudience[audience]}
 Write in authoritative, clear prose — no bullet points. Cite specific wards where relevant. This should read like it came from a senior advisor who has been on the ground.
 
 REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the underlying counts provided (state the count and total, and a ward comparison, rather than a bare percentage) wherever the data below supports it. Do not invent statistics beyond what is provided below.`,
+      messages: [{ role: 'user', content: dataSummary }],
+    };
+    const res = await firstValueFrom(
+      this.http.post<any>(this.env.fieldApiUrl(), JSON.stringify(payload), { headers: this.headers }).pipe(withTimeout(90000))
+    );
+    const message = res?.content
+      ? res
+      : typeof res?.body === 'string'
+        ? JSON.parse(res.body)
+        : res?.body;
+    return message.content[0].text;
+  }
+
+  async generateCareManagementGuidance(wardFilter: string, dataSummary: string): Promise<string> {
+    const payload = {
+      action: 'analyze',
+      max_tokens: 1500,
+      system: `You are a clinical quality advisor supporting Medicaid and commercial health plan case managers in Washington DC. Using NCQA Case Management and Complex Case Management accreditation standards as your framework, write a structured care management guidance brief based on real community field intelligence.
+
+The brief must have FOUR clearly labeled sections:
+
+SECTION 1 - POPULATION-LEVEL COMMUNITY CONTEXT
+Summarize what field observations reveal about the community conditions case managers' members are living in. Be specific about DC wards and conditions observed. Reference that DC hypertension rate is 37.4% vs US 33.5%, housing cost-burden is 47.2% vs US 35.3%, and mental health burden is elevated. This section supports NCQA CM Standard: Identification & Assessment.
+
+SECTION 2 - SDOH CARE PLANNING GUIDANCE (NCQA CM Standard: Care Planning)
+Identify the top 3 SDOH domains from the field data and provide specific care plan documentation guidance for each. Include: (a) which ICD-10 Z-codes to consider documenting, (b) which HEDIS measures are implicated, and (c) one concrete care plan goal for each domain.
+
+SECTION 3 - COMPLEX CASE MANAGEMENT ESCALATION INDICATORS (NCQA CCM Standard)
+Based on the field data, identify which community conditions should trigger CCM referral or escalation. Reference the urgent flags and low-trust signals noted below. Provide 3 specific escalation criteria case managers should watch for in their caseload.
+
+SECTION 4 - MEMBER-LEVEL APPLICATION GUIDANCE
+Give case managers 4 specific, actionable talking points or questions they can use in their next member contact — informed by what was observed in the community. These should feel natural in a conversation, not clinical. Help the case manager connect community context to the member's individual situation.
+
+Write in clear, direct clinical language appropriate for an experienced case manager. No jargon for jargon's sake. Ground every recommendation in the field data.
+
+Public data benchmarks for DC (use to contextualize field findings):
+CDC BRFSS: Hypertension 37.4% (US 33.5%), Obesity 31.2% (US 30.3%), Asthma 11.3% (US 8.9%), Mental health poor 14+ days 16.8% (US 14.4%)
+Census ACS: Poverty 13.5% (US 12.6%), Housing cost-burden 47.2% (US 35.3%), Unemployment 5.8% (US 3.7%)
+CDC EJI: Overall burden 0.68 (US avg 0.50), Social vulnerability 0.72, Air pollution high in Wards 5/7/8, Housing burden index 0.74
+Where field signals align with these elevated benchmarks, reference them explicitly to strengthen the clinical rationale. DC HEDIS diabetes priority measures to reference where food or transportation signals appear: KED (Kidney Health Evaluation for Patients with Diabetes), EED (Eye Exam for Patients with Diabetes), HBD (Hemoglobin A1c Control for Patients with Diabetes). Food insecurity and transportation barriers documented in field data are the primary community-level drivers of gaps in all three measures.
+
+REQUIRED: When citing any field data percentage, always state the denominator and a ward comparison — for example: "X of Y submissions flagged housing instability, concentrated in Wards 7 and 8" — never a standalone percentage. Health plan audiences will immediately question a number without context.
+
+Field data scope: ${wardFilter}`,
       messages: [{ role: 'user', content: dataSummary }],
     };
     const res = await firstValueFrom(

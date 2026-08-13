@@ -45,13 +45,30 @@ export class AdminSubmissions implements OnInit {
     private readonly router: Router,
     readonly state: AdminStateService,
     private readonly headerService: HeaderService
-  ) {}
+  ) {
+    // Read via getCurrentNavigation() in the constructor, not window.history.state in
+    // ngOnInit — history.state's update and this component's creation aren't reliably
+    // ordered, so reading it in ngOnInit can see stale state. getCurrentNavigation() is
+    // Angular's documented race-free way to read NavigationExtras.state for the
+    // component being routed to.
+    const navState = this.router.getCurrentNavigation()?.extras?.state as any;
+    // Arriving from the Overview page's "Urgent Flags" tile pre-selects the Urgent chip.
+    if (navState?.quickFilter) this.quickFilter = navState.quickFilter;
+    // Arriving back from a submission detail page (via openDetail -> goBack) restores
+    // whatever local filters were active before the user drilled in — otherwise this
+    // component gets destroyed/recreated on that round trip (submissions and
+    // submissions/:id are sibling routes, not nested) and silently resets to defaults.
+    const returnFilters = navState?.returnFilters;
+    if (returnFilters) {
+      if (returnFilters.quickFilter   !== undefined) this.quickFilter   = returnFilters.quickFilter;
+      if (returnFilters.searchQuery   !== undefined) this.searchQuery   = returnFilters.searchQuery;
+      if (returnFilters.filterSurvey  !== undefined) this.filterSurvey  = returnFilters.filterSurvey;
+      if (returnFilters.filterUser    !== undefined) this.filterUser    = returnFilters.filterUser;
+    }
+  }
 
   ngOnInit() {
     this.headerService.setTitle('ADMIN SUBMISSIONS');
-    // Arriving from the Overview page's "Urgent Flags" tile pre-selects the Urgent chip.
-    const incomingFilter = window.history.state?.quickFilter;
-    if (incomingFilter) this.quickFilter = incomingFilter;
   }
 
   get isLoading() { return this.state.isLoading; }
@@ -167,7 +184,18 @@ export class AdminSubmissions implements OnInit {
     this.resetPaging();
   }
 
-  openDetail(id: number) { this.router.navigate(['/admin/submissions', id]); }
+  openDetail(id: number) {
+    this.router.navigate(['/admin/submissions', id], {
+      state: {
+        returnFilters: {
+          quickFilter: this.quickFilter,
+          searchQuery: this.searchQuery,
+          filterSurvey: this.filterSurvey,
+          filterUser: this.filterUser,
+        }
+      }
+    });
+  }
   goBack()               { this.router.navigate(['/admin']); }
 
   formatDate(iso: string): string {

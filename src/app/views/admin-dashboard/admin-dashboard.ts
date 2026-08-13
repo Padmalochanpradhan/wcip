@@ -77,4 +77,8 @@ export class AdminDashboard implements OnInit, OnDestroy {
   openBrief() {
     window.open('/admin/brief', '_blank');
   }
+
+  openCmBrief() {
+    window.open('/admin/cm-brief', '_blank');
+  }
 }

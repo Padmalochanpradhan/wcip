@@ -1,4 +1,4 @@
-.pa-page { padding: 8px 20px 32px; max-width: 900px; margin: 0 auto; }
+.pa-page { padding: 28px 32px 40px; }
 
 .pa-header {
   display: flex; align-items: flex-start; justify-content: space-between;

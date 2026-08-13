@@ -1,0 +1,336 @@
+<div class="cmb-shell">
+
+  <header class="cmb-header">
+    <div class="cmb-brand">
+      <div class="cmb-mark">W</div>
+      <span class="cmb-org">WellCentricPulse™ Health Group DC</span>
+    </div>
+    <div class="cmb-header-right">
+      <span class="cmb-live">● Live data</span>
+      <span class="cmb-date">{{ state.fmt(today.toISOString()) }}</span>
+    </div>
+  </header>
+
+  <main class="cmb-page">
+
+    @if (state.isLoading) {
+      <div class="cmb-loader"><mat-progress-spinner diameter="44" mode="indeterminate"></mat-progress-spinner></div>
+    }
+
+    @if (state.loadError) {
+      <div class="cmb-error"><span>{{ state.loadError }}</span></div>
+    }
+
+    @if (!state.isLoading && !state.loadError) {
+
+      <!-- Hero -->
+      <div class="cmb-hero">
+        <div class="cmb-hero-top">
+          <div>
+            <p class="cmb-eyebrow">WCIP Community Intelligence Platform</p>
+            <h1 class="cmb-title">Case Manager Community Intelligence Brief</h1>
+            <p class="cmb-sub">DC Ward-level SDOH signals mapped to NCQA CM/CCM standards and HEDIS quality measures</p>
+          </div>
+          <div class="cmb-hero-actions">
+            <button class="cmb-btn-primary" (click)="refresh()">
+              <mat-icon>refresh</mat-icon> Refresh
+            </button>
+            <button class="cmb-btn-secondary" (click)="print()">
+              <mat-icon>print</mat-icon> Print / PDF
+            </button>
+          </div>
+        </div>
+        <div class="cmb-meta-badges">
+          <span class="cmb-badge cmb-badge-gray">{{ fmtLong(today.toISOString()) }}</span>
+          <span class="cmb-badge cmb-badge-teal">{{ filteredSubs.length }} submissions</span>
+          <span class="cmb-badge cmb-badge-amber">{{ metaWardCount }} ward{{ metaWardCount !== 1 ? 's' : '' }} active</span>
+          <span class="cmb-badge cmb-badge-purple">NCQA CM/CCM Aligned</span>
+          <span class="cmb-badge cmb-badge-blue">HEDIS SNS-E</span>
+        </div>
+      </div>
+
+      <!-- NCQA compliance banner -->
+      <div class="cmb-ncqa-banner">
+        <span class="cmb-ncqa-icon">⚖️</span>
+        <div class="cmb-ncqa-text">
+          <strong>NCQA Compliance Note:</strong> This brief is designed to support NCQA Case Management and Complex Case Management Accreditation standards. Field signals map directly to SDOH assessment requirements, care planning documentation, and the HEDIS Social Needs Screening &amp; Intervention (SNS-E) measure.
+          <div class="cmb-ncqa-chips">
+            <span class="cmb-ncqa-chip">CM: Identification &amp; Assessment</span>
+            <span class="cmb-ncqa-chip">CM: Care Planning</span>
+            <span class="cmb-ncqa-chip">CM: Care Monitoring</span>
+            <span class="cmb-ncqa-chip">CCM: Complex Case Identification</span>
+            <span class="cmb-ncqa-chip">HEDIS SNS-E MY2024</span>
+            <span class="cmb-ncqa-chip">SDOH Z-Codes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connected banner -->
+      <div class="cmb-connected">
+        Connected — {{ filteredSubs.length }} field submissions loaded across {{ metaWardCount }} wards.
+      </div>
+
+      <!-- Ward filter -->
+      <div class="cmb-ward-filter-row">
+        <span class="cmb-ward-filter-label">Filter by ward:</span>
+        <button type="button" class="cmb-ward-btn" [class.cmb-ward-btn-active]="selectedWard === 'all'" (click)="selectWard('all')">All wards</button>
+        @for (w of activeWards; track w) {
+          <button type="button" class="cmb-ward-btn" [class.cmb-ward-btn-active]="selectedWard === w" (click)="selectWard(w)">{{ w }}</button>
+        }
+      </div>
+
+      <!-- SDOH domain signals -->
+      <p class="cmb-section-label">SDOH domain signals — population level</p>
+      <div class="cmb-sdoh-grid">
+        @for (d of sdohGrid; track d.key) {
+          <div class="cmb-sdoh-card" [class.cmb-sdoh-critical]="d.cls === 'critical'" [class.cmb-sdoh-elevated]="d.cls === 'elevated'" [class.cmb-sdoh-moderate]="d.cls === 'moderate'" [class.cmb-sdoh-low]="d.cls === 'low'">
+            <div class="cmb-sdoh-domain">{{ d.label }}</div>
+            <div class="cmb-sdoh-level">{{ d.level }}</div>
+            <div class="cmb-sdoh-count">{{ d.count }} <span class="cmb-sdoh-of">of {{ filteredSubs.length }} ({{ d.pct }}%)</span></div>
+            <div class="cmb-sdoh-desc">{{ d.desc }}</div>
+            <span class="cmb-sdoh-ncqa">{{ d.ncqa }}</span>
+            <span class="cmb-sdoh-hedis">{{ d.hedis }}</span>
+            @if (d.urgent > 0) {
+              <div class="cmb-sdoh-urgent">⚠ {{ d.urgent }} urgent flag{{ d.urgent !== 1 ? 's' : '' }}</div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- NCQA care planning implications -->
+      <p class="cmb-section-label">NCQA care planning implications</p>
+      <div class="cmb-implication-grid">
+        @for (c of implicationCards; track c.title) {
+          <div class="cmb-implication-card">
+            <div class="cmb-impl-header">
+              <div class="cmb-impl-icon" [class.cmb-impl-purple]="c.iconCls === 'purple'" [class.cmb-impl-blue]="c.iconCls === 'blue'" [class.cmb-impl-amber]="c.iconCls === 'amber'" [class.cmb-impl-teal]="c.iconCls === 'teal'">
+                <mat-icon>{{ c.icon }}</mat-icon>
+              </div>
+              <div>
+                <div class="cmb-impl-title">{{ c.title }}</div>
+                <div class="cmb-impl-standard">{{ c.standard }}</div>
+              </div>
+            </div>
+            @for (item of c.items; track item) {
+              <div class="cmb-impl-item">
+                <span class="cmb-impl-bullet">›</span>
+                <span>{{ item }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Ward-level risk summary -->
+      <p class="cmb-section-label">Ward-level risk summary — case caseload planning</p>
+      <div class="cmb-ward-table-wrap">
+        <table class="cmb-ward-table">
+          <thead>
+            <tr>
+              <th>Ward</th><th>Submissions</th><th>Primary SDOH risk</th><th>Trust level</th><th>Urgent flags</th><th>Key HEDIS signals</th><th>Z-codes to consider</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of wardRiskRows; track r.ward) {
+              <tr>
+                <td><span class="cmb-ward-pill">{{ r.ward }}</span></td>
+                <td>{{ r.total }}</td>
+                <td><span class="cmb-risk-dot" [class.cmb-risk-critical]="r.riskCls === 'risk-critical'" [class.cmb-risk-elevated]="r.riskCls === 'risk-elevated'" [class.cmb-risk-moderate]="r.riskCls === 'risk-moderate'" [class.cmb-risk-low]="r.riskCls === 'risk-low'"></span>{{ r.topTopic }}</td>
+                <td><span class="cmb-trust-label" [class.cmb-trust-low]="r.trust === 'Low'" [class.cmb-trust-high]="r.trust === 'High'" [class.cmb-trust-mod]="r.trust === 'Moderate'">{{ r.trust }}</span></td>
+                <td>@if (r.urgent > 0) { <strong class="cmb-urgent-num">{{ r.urgent }}</strong> } @else { — }</td>
+                <td class="cmb-hedis-signal">{{ r.hedisSignal }}</td>
+                <td class="cmb-zcode">{{ r.zcode }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- DC community context — public data benchmarks -->
+      <p class="cmb-section-label">DC community context — public data benchmarks</p>
+
+      @if (benchmarksLoading) {
+        <div class="cmb-bench-loader"><mat-progress-spinner diameter="28" mode="indeterminate"></mat-progress-spinner></div>
+      }
+
+      @if (!benchmarksLoading && benchmarksError) {
+        <div class="cmb-bench-error">{{ benchmarksError }}</div>
+      }
+
+      @if (!benchmarksLoading && !benchmarksError && benchmarks) {
+        <div class="cmb-data-grid">
+
+          <div class="cmb-data-card">
+            <div class="cmb-data-card-header"><span class="cmb-data-source-name">{{ benchmarks.census.title }}</span><span class="cmb-data-source-year">{{ benchmarks.census.subtitle }}</span></div>
+            @for (m of benchmarks.census.metrics; track m.label) {
+              <div class="cmb-data-stat-row">
+                <span class="cmb-data-stat-label">{{ m.label }}</span>
+                <div class="cmb-data-stat-values">
+                  <span class="cmb-data-stat-dc" [class.cmb-flag-high]="m.worse">{{ m.value }} @if (m.worse) { <span class="cmb-flag-indicator">▲ US</span> }</span>
+                  @if (m.usValue) { <span class="cmb-data-stat-nat">{{ m.usValue }}</span> }
+                </div>
+              </div>
+            }
+            <p class="cmb-data-card-footer">Source: {{ benchmarks.census.source }} · {{ benchmarks.census.citation }}</p>
+            <p class="cmb-data-note">CM application: Housing cost-burden and unemployment support Z59.0 housing instability and Z56.0 employment documentation in care plans.</p>
+          </div>
+
+          <div class="cmb-data-card">
+            <div class="cmb-data-card-header"><span class="cmb-data-source-name">{{ benchmarks.brfss.title }}</span><span class="cmb-data-source-year">{{ benchmarks.brfss.subtitle }}</span></div>
+            @for (m of benchmarks.brfss.metrics; track m.label) {
+              <div class="cmb-data-stat-row">
+                <span class="cmb-data-stat-label">{{ m.label }}</span>
+                <div class="cmb-data-stat-values">
+                  <span class="cmb-data-stat-dc" [class.cmb-flag-high]="m.worse">{{ m.value }} @if (m.worse) { <span class="cmb-flag-indicator">▲ US</span> }</span>
+                  @if (m.usValue) { <span class="cmb-data-stat-nat">{{ m.usValue }}</span> }
+                </div>
+              </div>
+            }
+            <p class="cmb-data-card-footer">Source: {{ benchmarks.brfss.source }} · {{ benchmarks.brfss.citation }}</p>
+            <p class="cmb-data-note">CM application: Elevated hypertension and mental health burden support HEDIS CBP and FUH/FUM measure prioritization in care plans.</p>
+          </div>
+
+          <div class="cmb-data-card">
+            <div class="cmb-data-card-header"><span class="cmb-data-source-name">{{ benchmarks.eji.title }}</span><span class="cmb-data-source-year">{{ benchmarks.eji.subtitle }}</span></div>
+            @for (m of benchmarks.eji.metrics; track m.label) {
+              <div class="cmb-data-stat-row">
+                <span class="cmb-data-stat-label">{{ m.label }}</span>
+                <div class="cmb-data-stat-values">
+                  <span class="cmb-data-stat-dc" [class.cmb-flag-high]="m.worse">{{ m.value }} @if (m.worse) { <span class="cmb-flag-indicator">▲ US</span> }</span>
+                  @if (m.usValue) { <span class="cmb-data-stat-nat">{{ m.usValue }}</span> }
+                </div>
+              </div>
+            }
+            <p class="cmb-data-card-footer">Source: {{ benchmarks.eji.source }} · {{ benchmarks.eji.citation }}</p>
+            <p class="cmb-data-note">CM application: High EJI burden in Wards 5, 7, 8 supports Z77.098 environmental exposure documentation and CCM escalation consideration for members in these wards.</p>
+          </div>
+
+        </div>
+      }
+
+      <!-- SDOH utilization cost evidence (static reference content) -->
+      <p class="cmb-section-label cmb-section-label-mt">SDOH utilization cost evidence</p>
+      <div class="cmb-data-grid cmb-cost-grid">
+
+        <div class="cmb-data-card cmb-data-card-ahrq">
+          <div class="cmb-data-card-header"><span class="cmb-data-source-name cmb-data-source-ahrq">AHRQ / Published Research</span><span class="cmb-data-source-year">2022-2024 Peer-Reviewed</span></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Food insecurity — ED utilization</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">+47% higher <span class="cmb-flag-indicator">▲</span></span><span class="cmb-data-stat-nat">vs food-secure</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Housing instability — ED use risk</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">2x higher risk <span class="cmb-flag-indicator">▲</span></span><span class="cmb-data-stat-nat">vs stable housing</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Transportation barriers — high-freq ED</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">~1 in 3 affected</span><span class="cmb-data-stat-nat">NC study 2022</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Preventable hospitalizations (US/yr)</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">$30 billion</span><span class="cmb-data-stat-nat">SDOH-driven</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Medicaid members with 1+ unmet social need</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">56.9%</span><span class="cmb-data-stat-nat">AHC Model study</span></div></div>
+          <p class="cmb-data-card-footer">Sources: NHIS 2016-2018 social risk/ED study; CMS AHC Model (PMC9585111); Illustra Health SDOH review 2024</p>
+          <p class="cmb-data-note">CCM escalation: When field data shows food insecurity, housing instability, or transportation barriers in a member's ward, this evidence supports CCM escalation and documents clinical rationale for additional services.</p>
+        </div>
+
+        <div class="cmb-data-card cmb-data-card-samhsa">
+          <div class="cmb-data-card-header"><span class="cmb-data-source-name cmb-data-source-samhsa">SAMHSA NSDUH 2023</span><span class="cmb-data-source-year">National Survey on Drug Use &amp; Health</span></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Adults with serious mental illness (US)</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">6.7%</span><span class="cmb-data-stat-nat">~17.1M adults</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">SUD needing treatment — unserved</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">85.4%</span><span class="cmb-data-stat-nat">41.1M people</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">Black adults receiving MH services vs White</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc cmb-flag-high">Lower rate</span><span class="cmb-data-stat-nat">Significant disparity</span></div></div>
+          <div class="cmb-data-stat-row"><span class="cmb-data-stat-label">DC BH field signals (Wards 2, 6, 7, 8)</span><div class="cmb-data-stat-values"><span class="cmb-data-stat-dc">Confirmed</span><span class="cmb-data-stat-nat">Field-observed</span></div></div>
+          <p class="cmb-data-card-footer">Source: SAMHSA 2023 NSDUH · samhsa.gov/data</p>
+          <p class="cmb-data-note">NCQA CM: Racial disparities in BH treatment access support NCQA CCM complex identification criteria. Document low trust signals alongside behavioral health Z-codes when present.</p>
+        </div>
+
+      </div>
+
+      <!-- HEDIS measure crosswalk -->
+      <div class="cmb-panel">
+        <p class="cmb-panel-title">HEDIS measure crosswalk — field signals to quality gaps</p>
+        <table class="cmb-hedis-table">
+          <thead>
+            <tr><th>HEDIS measure</th><th>Field signal observed</th><th>Case manager action</th><th>Alert</th></tr>
+          </thead>
+          <tbody>
+            @for (r of hedisCrosswalkRows; track r.measure) {
+              <tr>
+                <td class="cmb-hedis-measure">{{ r.measure }}</td>
+                <td class="cmb-hedis-signal-cell">{{ r.signal }}</td>
+                <td class="cmb-hedis-action">{{ r.action }}</td>
+                <td>@if (r.alert) { <span class="cmb-alert-flag">Review</span> } @else { — }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- AI care management guidance -->
+      @if (!guidanceGenerating && !guidanceSummary) {
+        <button type="button" class="cmb-btn-primary cmb-generate-btn" (click)="generateGuidance()">
+          <mat-icon>auto_awesome</mat-icon> Generate AI care management guidance
+        </button>
+      }
+
+      @if (guidanceError) {
+        <div class="cmb-bench-error">{{ guidanceError }}</div>
+      }
+
+      @if (guidanceGenerating) {
+        <div class="cmb-member-guide">
+          <div class="cmb-member-guide-header">
+            <span class="cmb-member-guide-icon">✦</span>
+            <span class="cmb-member-guide-label">AI care management guidance — NCQA CM/CCM aligned</span>
+          </div>
+          <div class="cmb-member-guide-generating">Generating NCQA-aligned care management guidance…</div>
+        </div>
+      }
+
+      @if (!guidanceGenerating && guidanceSummary) {
+        <div class="cmb-member-guide">
+          <div class="cmb-member-guide-header">
+            <span class="cmb-member-guide-icon">✦</span>
+            <span class="cmb-member-guide-label">AI care management guidance — NCQA CM/CCM aligned</span>
+          </div>
+          <div class="cmb-member-guide-text">{{ guidanceSummary }}</div>
+          <button type="button" class="cmb-brief-regenerate" (click)="generateGuidance()">
+            <mat-icon>refresh</mat-icon> Regenerate
+          </button>
+        </div>
+      }
+
+      <!-- Recent field signals -->
+      <p class="cmb-section-label">Recent field signals — case manager view</p>
+      <div class="cmb-signal-feed">
+        @for (sub of cmSignalSubs; track sub.id) {
+          <div class="cmb-signal-card" [class.cmb-signal-urgent]="isUrgentSub(sub)">
+            <div class="cmb-signal-top">
+              @if (sub.ward_name) { <span class="cmb-signal-ward">{{ sub.ward_name }}</span> }
+              @if (sub.location_text && sub.location_text !== 'Test') { <span class="cmb-signal-dim">· {{ sub.location_text }}</span> }
+              <span class="cmb-signal-dim">· {{ subType(sub) }}</span>
+              @if (isUrgentSub(sub)) { <span class="cmb-signal-urgent-badge">URGENT — CCM Escalation Candidate</span> }
+              <span class="cmb-signal-date">{{ state.fmtShort(sub.submitted_at || sub.created_at) }}</span>
+            </div>
+            @if (state.headline(sub)) {
+              <div class="cmb-signal-headline">{{ state.headline(sub).slice(0, 250) }}{{ state.headline(sub).length > 250 ? '…' : '' }}</div>
+            }
+            @if (sub.ai_analysis?.summary) {
+              <div class="cmb-signal-ai">{{ sub.ai_analysis!.summary.slice(0, 180) }}{{ sub.ai_analysis!.summary.length > 180 ? '…' : '' }}</div>
+            }
+            <div class="cmb-signal-tags">
+              <span class="cmb-signal-trust" [class.cmb-trust-low]="trustLabel(sub) === 'Low'" [class.cmb-trust-high]="trustLabel(sub) === 'High'" [class.cmb-trust-mod]="trustLabel(sub) === 'Moderate'">Trust: {{ trustLabel(sub) }}</span>
+              @if (sdohTagFor(sub); as tag) {
+                <span class="cmb-signal-sdoh-tag" [style.color]="tag.colorVar">{{ tag.label }} · {{ tag.zcode }}</span>
+              }
+              @if (getTopic(sub); as topic) {
+                <span class="cmb-signal-topic">{{ topic }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="cmb-footer">
+        WellCentricPulse™ Community Intelligence Platform · Washington, DC · NCQA CM/CCM Reference Brief · {{ fmtTime(today.toISOString()) }}
+      </div>
+
+    }
+
+  </main>
+
+  <button class="cmb-print-btn" (click)="print()">
+    <mat-icon>print</mat-icon> Print / Save PDF
+  </button>
+
+</div>

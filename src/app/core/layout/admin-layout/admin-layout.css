@@ -1,7 +1,11 @@
 .al-shell {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100vh; /* fallback for browsers without dvh support */
+  height: 100dvh; /* accounts for the mobile address bar so this never renders
+                     taller than what's actually visible — 100vh alone sizes
+                     to the address-bar-hidden state, pushing content below
+                     the real fold with nothing able to scroll it into view */
   overflow: hidden;
   background: #f4f6f8;
 }

@@ -132,7 +132,6 @@
           @if (sub.ward_name) { <span class="as-uc-ward">{{ sub.ward_name }}</span> }
           @if (sub.location_text) { <span class="as-uc-dim">· {{ sub.location_text }}</span> }
           <span class="as-uc-dim">· {{ sub.survey_title || 'Field Scan' }}</span>
-          @if (sub.staff_name) { <span class="as-uc-dim">· {{ sub.staff_name }}</span> }
           @if (state.isUrgent(sub)) { <span class="as-tag as-tag-ut">URGENT</span> }
         </div>
         <div class="as-uc-date">{{ formatDate(sub.submitted_at || sub.created_at) }}</div>

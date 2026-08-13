@@ -23,20 +23,30 @@
   min-width: 250px;
   background: #fff;
   border-right: 1px solid #e4e8ec;
-  position: sticky;
+  position: sticky; /* already a valid containing block for the absolutely-
+                        positioned .aid-sidebar-scroll below — no need for
+                        position:relative on top of it */
   top: 0;
   align-self: flex-start;
   height: calc(100vh - 52px);
+  height: calc(100dvh - 52px);
+  overflow: hidden;
 }
 
 .aid-sidebar-scroll {
-  height: 100%;
-  width: 100%;
-  overflow-y: auto;
+  /* position:absolute + inset:0 instead of height:100% — more reliable than
+     percentage-height sizing for touch-scroll recognition in WKWebView
+     (Chrome/Firefox/etc. on iOS all wrap WKWebView, not their own engine). */
+  position: absolute;
+  inset: 0;
+  overflow-y: scroll;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
-  padding: 16px 0 24px;
+  padding: 0px 0 24px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   scrollbar-width: thin;
   scrollbar-color: #d0d5da transparent;
 }
@@ -201,6 +211,14 @@
   min-width: 0;
   overflow-y: auto;
   height: calc(100vh - 52px);
+  height: calc(100dvh - 52px);
+  /* Same fix as .aid-sidebar: without this, scrollable content runs flush to
+     the physical bottom edge, which on Face ID iPhones (XR, 12, 14, 15, 16
+     Pro, etc.) is the zone iOS reserves for its home-indicator edge-swipe
+     gesture — touches starting there can get stolen from page scroll.
+     iPhone SE has no gesture bar so it never showed this. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: #d0d5da transparent;
 }
@@ -237,10 +255,20 @@
   /* Sidebar becomes a fixed overlay that slides in from the left */
   .aid-sidebar {
     position: fixed;
+    overflow: hidden;
     top: 52px; /* below the admin-layout header */
     left: 0;
-    bottom: 0;
+    /* bottom:0 alone put the fixed panel's edge flush against the physical
+       bottom of the screen. On any iPhone with the Face ID home-indicator
+       gesture bar (XR, 12, 14, 15, 16 Pro, etc.) that's the same zone iOS
+       reserves for its edge-swipe "go home" gesture, which can steal touch
+       input meant for scrolling the sidebar. iPhone SE has no gesture bar
+       (physical Home button) so it never hit this. Requires
+       viewport-fit=cover in index.html's viewport meta for env() to resolve
+       to a real value instead of 0. */
+    bottom: env(safe-area-inset-bottom, 0px);
     height: calc(100vh - 52px);
+    height: calc(100dvh - 52px - env(safe-area-inset-bottom, 0px));
     z-index: 200;
     width: 260px;
     min-width: 260px;
