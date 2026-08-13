@@ -53,20 +53,20 @@ export class SurveyForm implements OnInit, OnDestroy {
   submitSuccess = false;
 
   readonly sectionIconMap: Record<string, string> = {
-    building:    'domain',
-    house:       'home',
-    environment: 'cloud',
-    exposure:    'air',
-    safety:      'lock',
-    transport:   'directions_bus',
-    food:        'local_grocery_store',
-    green:       'park',
-    leaf:        'eco',
-    climate:     'thermostat',
-    experience:  'chat',
-    narrative:   'edit_note',
-    pencil:      'edit_note',
-    default:     'category',
+    building:    '🏗️',
+    house:       '🏠',
+    environment: '🌫️',
+    exposure:    '🌫️',
+    safety:      '🔒',
+    transport:   '🚚',
+    food:        '🛒',
+    green:       '🌳',
+    leaf:        '🌿',
+    climate:     '🌡️',
+    experience:  '💬',
+    narrative:   '💬',
+    pencil:      '✏️',
+    default:     '📋',
   };
 
   constructor(
@@ -163,7 +163,7 @@ export class SurveyForm implements OnInit, OnDestroy {
 
   /* ── Icon helper ── */
   getSectionIcon(icon: string | null): string {
-    if (!icon) return 'category';
+    if (!icon) return this.sectionIconMap['default'];
     const key = Object.keys(this.sectionIconMap).find(k => icon.toLowerCase().includes(k));
     return key ? this.sectionIconMap[key] : this.sectionIconMap['default'];
   }

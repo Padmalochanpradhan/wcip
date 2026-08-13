@@ -161,3 +161,16 @@
   .al-live, .al-date, .al-username { display: none; }
   .al-header-right { gap: 8px; }
 }
+
+/* ── Print ──
+   .al-shell/.al-content are fixed-height, overflow:hidden containers so the
+   page can scroll internally on screen — printing them as-is only captures
+   whatever currently fits in that box (one screen), not the rest of the
+   scrollable content. Switching to auto height/visible overflow here lets
+   the browser lay out and paginate the full content across as many printed
+   pages as it needs. */
+@media print {
+  .al-shell { height: auto; overflow: visible; }
+  .al-header { display: none; }
+  .al-content { height: auto; overflow: visible; }
+}

@@ -293,3 +293,17 @@
     z-index: 150;
   }
 }
+
+/* ── Print ──
+   Same fix as admin-layout.css: .aid-main is a fixed-height, overflow-y:auto
+   scroll box on screen. Left as-is, print only captures whatever's currently
+   scrolled into view. Hide the sidebar entirely and let the content area lay
+   out at its natural full height so the browser paginates all of it. */
+@media print {
+  .aid-sidebar, .aid-backdrop { display: none; }
+  .aid-main {
+    height: auto;
+    overflow: visible;
+    width: 100%;
+  }
+}
