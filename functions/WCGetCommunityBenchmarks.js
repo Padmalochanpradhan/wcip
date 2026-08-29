@@ -1,4 +1,5 @@
 const https = require('https');
+const { corsHeaders } = require('wcip-common');
 
 /*
   Lambda: WCGetCommunityBenchmarks-prod
@@ -43,13 +44,6 @@ const https = require('https');
   Requires one Lambda environment variable:
     CENSUS_API_KEY — free, instant signup at https://api.census.gov/data/key_signup.html
 */
-
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
 
 function getJson(url) {
   return new Promise((resolve, reject) => {
@@ -312,6 +306,8 @@ function staticSamhsa() {
 }
 
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers: CORS, body: '' };
   }

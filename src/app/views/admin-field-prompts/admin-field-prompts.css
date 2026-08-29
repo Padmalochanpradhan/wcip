@@ -1,0 +1,104 @@
+.afp-page { padding: 28px 32px 40px; }
+
+.afp-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.afp-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 24px;
+  font-weight: 400;
+  color: #085041;
+  margin: 0 0 4px;
+}
+
+.afp-sub { font-size: 13px; color: #888; margin: 0; }
+
+.afp-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.afp-search-icon {
+  position: absolute;
+  left: 10px;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: #aaa;
+  pointer-events: none;
+}
+
+.afp-search {
+  height: 40px;
+  padding: 0 12px 0 36px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #333;
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s;
+  min-width: 240px;
+}
+.afp-search:focus { border-color: #1d9e75; }
+.afp-search::placeholder { color: #bbb; }
+
+.afp-loader { display: flex; justify-content: center; padding: 80px; }
+.afp-error  { display: flex; align-items: center; gap: 8px; color: #b00; padding: 32px; font-size: 14px; }
+.afp-empty  { color: #999; font-size: 13.5px; padding: 40px 0; text-align: center; }
+
+.afp-card {
+  background: #fff;
+  border: 1px solid #e8ecef;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+
+.afp-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.afp-card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 12px; }
+.afp-card-staff { font-weight: 600; color: #085041; }
+.afp-card-dim   { color: #888; }
+.afp-card-date  { font-size: 12px; color: #bbb; flex-shrink: 0; white-space: nowrap; }
+
+.afp-card-prompt {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #999;
+  margin-bottom: 4px;
+}
+
+.afp-card-answer {
+  font-size: 14px;
+  color: #1a1a1a;
+  line-height: 1.55;
+}
+
+/* ── Tablet ── */
+@media (max-width: 1023px) {
+  .afp-page { padding: 20px 20px 32px; }
+}
+
+/* ── Mobile ── */
+@media (max-width: 767px) {
+  .afp-page    { padding: 16px 12px 28px; }
+  .afp-header  { flex-direction: column; align-items: stretch; }
+  .afp-search-wrap { width: 100%; }
+  .afp-search  { min-width: 0; width: 100%; box-sizing: border-box; }
+}

@@ -4,6 +4,15 @@
   margin: 0 auto;
 }
 
+/* Under /admin/submissions/:id, this page sits next to the admin sidebar like
+   every other admin page — match their flush padding (no max-width/centering)
+   instead of the narrower centered reading column used under SurveyLayout. */
+.sd-page-admin {
+  padding: 28px 32px 40px;
+  max-width: none;
+  margin: 0;
+}
+
 .sd-loader {
   display: flex;
   justify-content: center;
@@ -136,6 +145,7 @@
   line-height: 1.6;
   margin-bottom: 14px;
 }
+
 
 .sd-ai-themes {
   display: flex;

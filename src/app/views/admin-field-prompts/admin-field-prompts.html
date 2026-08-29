@@ -1,0 +1,49 @@
+<div class="afp-page">
+
+  <div class="afp-header">
+    <div>
+      <h1 class="afp-title">Field Prompts</h1>
+      <p class="afp-sub">
+        {{ filteredAnswers.length }} of {{ answers.length }} answer{{ answers.length !== 1 ? 's' : '' }} to "Today's field prompt"
+      </p>
+    </div>
+    <div class="afp-search-wrap">
+      <mat-icon class="afp-search-icon">search</mat-icon>
+      <input
+        class="afp-search"
+        type="text"
+        placeholder="Search by staff, ward, location…"
+        [(ngModel)]="searchQuery"
+      />
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="afp-loader"><mat-progress-spinner diameter="44" mode="indeterminate"></mat-progress-spinner></div>
+  }
+
+  @if (loadError) {
+    <div class="afp-error"><span>{{ loadError }}</span></div>
+  }
+
+  @if (!isLoading && !loadError) {
+    @if (filteredAnswers.length === 0) {
+      <div class="afp-empty">No field prompt answers {{ searchQuery ? 'match your search' : 'yet' }}.</div>
+    }
+    @for (a of filteredAnswers; track a.id) {
+      <div class="afp-card">
+        <div class="afp-card-top">
+          <div class="afp-card-meta">
+            @if (a.staff_name) { <span class="afp-card-staff">{{ a.staff_name }}</span> }
+            <span class="afp-card-dim">· {{ a.ward_name }}</span>
+            @if (a.location_text) { <span class="afp-card-dim">· {{ a.location_text }}</span> }
+          </div>
+          <div class="afp-card-date">{{ formatDate(a.submitted_at) }}</div>
+        </div>
+        <div class="afp-card-prompt">{{ a.prompt_text }}</div>
+        <div class="afp-card-answer">{{ a.answer_text }}</div>
+      </div>
+    }
+  }
+
+</div>

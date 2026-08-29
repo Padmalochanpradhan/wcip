@@ -42,10 +42,13 @@ export class SubmissionDetail implements OnInit {
     }
   }
 
+  get isAdmin(): boolean {
+    return this.router.url.startsWith('/admin');
+  }
+
   goBack() {
-    const isAdmin = this.router.url.startsWith('/admin');
     this.router.navigate(
-      [isAdmin ? '/admin/submissions' : '/submissions'],
+      [this.isAdmin ? '/admin/submissions' : '/submissions'],
       this.returnFilters ? { state: { returnFilters: this.returnFilters } } : undefined
     );
   }

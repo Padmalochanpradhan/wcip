@@ -36,7 +36,9 @@ export class AdminStateService {
     )].filter(Boolean).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }
 
-  private get filtered(): SurveySubmission[] {
+  // Public so pages outside this service (e.g. AdminCmBrief's own ward pill)
+  // can compose on top of the sidebar's shared ward/date filters.
+  get filtered(): SurveySubmission[] {
     let result = this.submissions;
     if (this.filterWard) {
       result = result.filter(s =>
@@ -58,7 +60,10 @@ export class AdminStateService {
   // <input type="date"> gives "YYYY-MM-DD". new Date("YYYY-MM-DD") parses that as UTC
   // midnight, which then shifts to the previous local day in any timezone west of UTC.
   // Parsing the components explicitly constructs local midnight instead.
-  private parseLocalDate(dateStr: string): Date {
+  // Public so pages that filter their own data (not state.submissions) against
+  // the shared sidebar ward/date filters — e.g. AdminFieldPrompts — can reuse
+  // the same local-midnight parsing instead of duplicating it.
+  parseLocalDate(dateStr: string): Date {
     const [y, m, d] = dateStr.split('-').map(Number);
     return new Date(y, m - 1, d);
   }

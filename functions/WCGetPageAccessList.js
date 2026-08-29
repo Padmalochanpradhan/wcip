@@ -14,11 +14,13 @@
  *
  * All three queries run in parallel via Promise.all for performance.
  *
- * Env vars required: none (DB config from /opt/config.json)
+ * DB connection comes from the shared `wcip-common` Lambda Layer module
+ * (functions/wcip-common-layer) — this function needs that Layer attached
+ * (DB_SECRET_ID env var set to the prod secret), replacing the old
+ * /opt/config.json layer. Response shape is unchanged.
  */
 
-const mysql = require('mysql2/promise');
-const conn  = require('/opt/config.json');
+const { getDbConnection } = require('wcip-common');
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') {
@@ -27,12 +29,7 @@ exports.handler = async (event) => {
 
   let db;
   try {
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname
-    });
+    db = await getDbConnection();
 
     // Run all three lookups in parallel — they are independent queries
     const [[list], [roles], [pagelist]] = await Promise.all([

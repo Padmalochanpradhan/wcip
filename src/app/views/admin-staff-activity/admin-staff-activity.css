@@ -118,3 +118,18 @@
   .ast-card  { overflow-x: auto; }
   .ast-table { min-width: 520px; }
 }
+
+/* ── Print ──
+   .ast-bar-fill has no border — it's pure background color, which browsers
+   strip from print by default, so the activity bar disappears entirely.
+   The name/header columns also ellipsis-truncate under table-layout:fixed's
+   narrow % widths; print has room to spare, so let them wrap instead. */
+@media print {
+  .ast-bar-fill { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ast-th,
+  .ast-td-name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}

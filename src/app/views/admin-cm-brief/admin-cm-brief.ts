@@ -140,13 +140,16 @@ export class AdminCmBrief implements OnInit {
   // ── Ward filter ──────────────────────────────────────────────────────
 
   get activeWards(): string[] {
-    return [...new Set(this.state.submissions.map(s => s.ward_name || '').filter(Boolean))].sort();
+    return [...new Set(this.state.filtered.map(s => s.ward_name || '').filter(Boolean))].sort();
   }
 
+  // Layers this page's own ward pill on top of the sidebar's shared ward/date
+  // filters (state.filtered), so both the left-menu filters and the in-page
+  // ward pill affect what's shown here.
   get filteredSubs(): SurveySubmission[] {
     return this.selectedWard === 'all'
-      ? this.state.submissions
-      : this.state.submissions.filter(s => s.ward_name === this.selectedWard);
+      ? this.state.filtered
+      : this.state.filtered.filter(s => s.ward_name === this.selectedWard);
   }
 
   selectWard(ward: string) {

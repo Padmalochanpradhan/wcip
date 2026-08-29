@@ -79,4 +79,9 @@ export class UserDataService {
     isLoggedIn(): boolean {
         return !!this.getUser();
     }
+
+    // role_id 2 = admin, matching the check login.ts uses to pick the home route.
+    isAdmin(): boolean {
+        return this.getUser<any>()?.role_id === 2;
+    }
 }

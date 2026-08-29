@@ -24,19 +24,19 @@
 
         <div class="awd-stats-row">
           @for (sv of w.surveys; track sv.title) {
-            <div class="awd-stat awd-stat-neutral">
+            <div class="awd-stat awd-stat-neutral awd-stat-clickable" (click)="viewSubmissions(w.name, sv.title)">
               <div class="awd-stat-num">{{ sv.count }}</div>
               <div class="awd-stat-label" [title]="sv.title">{{ sv.title }}</div>
             </div>
           }
           @if (w.urgent > 0) {
-            <div class="awd-stat awd-stat-urgent">
+            <div class="awd-stat awd-stat-urgent awd-stat-clickable" (click)="viewSubmissions(w.name, 'urgent')">
               <div class="awd-stat-num">{{ w.urgent }}</div>
               <div class="awd-stat-label">URGENT</div>
             </div>
           }
           @if (w.lowTrust > 0) {
-            <div class="awd-stat awd-stat-lowtrust">
+            <div class="awd-stat awd-stat-lowtrust awd-stat-clickable" (click)="viewSubmissions(w.name, 'lowtrust')">
               <div class="awd-stat-num">{{ w.lowTrust }}</div>
               <div class="awd-stat-label">LOW TRUST</div>
             </div>

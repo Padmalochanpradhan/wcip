@@ -17,21 +17,21 @@
 
   <!-- Stat cards -->
   <div class="aov-stats-row">
-    <div class="aov-stat aov-stat-total">
+    <div class="aov-stat aov-stat-total aov-stat-clickable" (click)="viewAllSubmissions()" title="View all submissions">
       <div class="aov-stat-num">{{ state.total }}</div>
       <div class="aov-stat-lbl">TOTAL SUBMISSIONS</div>
     </div>
     @for (sv of state.surveyTotals; track sv.title) {
-      <div class="aov-stat">
+      <div class="aov-stat aov-stat-clickable" (click)="viewBySurvey(sv.title)" [title]="'View ' + sv.title + ' submissions'">
         <div class="aov-stat-num">{{ sv.count }}</div>
         <div class="aov-stat-lbl" [title]="sv.title">{{ sv.title }}</div>
       </div>
     }
-    <div class="aov-stat">
+    <div class="aov-stat aov-stat-clickable" (click)="viewWards()" title="View ward breakdown">
       <div class="aov-stat-num">{{ state.wardsActive }}</div>
       <div class="aov-stat-lbl">WARDS ACTIVE</div>
     </div>
-    <div class="aov-stat">
+    <div class="aov-stat aov-stat-clickable" (click)="viewStaff()" title="View staff activity">
       <div class="aov-stat-num">{{ state.staffReporting }}</div>
       <div class="aov-stat-lbl">STAFF REPORTING</div>
     </div>
@@ -39,7 +39,7 @@
       <div class="aov-stat-num">{{ state.urgentFlags }}</div>
       <div class="aov-stat-lbl">URGENT FLAGS</div>
     </div>
-    <div class="aov-stat aov-stat-warn">
+    <div class="aov-stat aov-stat-warn aov-stat-clickable" (click)="viewLowTrust()" title="View all low-trust submissions">
       <div class="aov-stat-num">{{ state.lowTrustCount }}</div>
       <div class="aov-stat-lbl">LOW TRUST SIGNALS</div>
       <div class="aov-stat-note">Needs attention</div>
@@ -84,9 +84,9 @@
             <div class="aov-hbar-fill" [style.width.%]="(w.count / state.maxWard()) * 100"></div>
           </div>
           <div class="aov-hbar-num">{{ w.count }}</div>
-          @if (w.urgent > 0) {
-            <span class="aov-ward-urg">{{ w.urgent }} urgent</span>
-          }
+          <span class="aov-ward-urg" [class.aov-ward-urg-empty]="w.urgent === 0">
+            {{ w.urgent > 0 ? (w.urgent + ' urgent') : '' }}
+          </span>
         </div>
       }
     </div>

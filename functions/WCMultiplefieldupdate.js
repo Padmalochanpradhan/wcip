@@ -19,11 +19,13 @@
  *
  * To allow a new table, add its name to ALLOWED_TABLES below.
  *
- * Env vars required: none (DB config from /opt/config.json)
+ * DB connection comes from the shared `wcip-common` Lambda Layer module
+ * (functions/wcip-common-layer) — this function needs that Layer attached
+ * (DB_SECRET_ID env var set to the prod secret), replacing the old
+ * /opt/config.json layer. Response shape is unchanged.
  */
 
-const mysql = require('mysql2/promise');
-const conn  = require('/opt/config.json');
+const { getDbConnection } = require('wcip-common');
 
 // Only tables explicitly listed here can be updated through this Lambda
 const ALLOWED_TABLES = new Set([
@@ -72,14 +74,7 @@ exports.handler = async (event) => {
 
   let db;
   try {
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname,
-      port:     3306,
-      timeout:  60000
-    });
+    db = await getDbConnection();
 
     const [result] = await db.execute(sql, values);
 

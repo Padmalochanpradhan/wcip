@@ -11,11 +11,13 @@
  * Lockout is PERMANENT — an admin must manually unlock via WCAdminUnLockedCognitoUser.
  * LOCKED_AT is stamped only once (on the transition to locked) using IF() in SQL.
  *
- * Env vars required: none (DB config from /opt/config.json)
+ * DB connection comes from the shared `wcip-common` Lambda Layer module
+ * (functions/wcip-common-layer) — this function needs that Layer attached
+ * (DB_SECRET_ID env var set to the prod secret), replacing the old
+ * /opt/config.json layer. Response shape/CORS behavior are unchanged.
  */
 
-const mysql = require('mysql2/promise');
-const conn  = require('/opt/config.json');
+const { getDbConnection } = require('wcip-common');
 
 const MAX_ATTEMPTS = 5;
 
@@ -48,12 +50,7 @@ exports.handler = async (event) => {
 
   let db;
   try {
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname
-    });
+    db = await getDbConnection();
 
     const [[existing]] = await db.execute(
       `SELECT ID, FAILED_ATTEMPTS, LOCKED FROM USER_LOGIN_ATTEMPTS WHERE USERNAME = ? LIMIT 1`,

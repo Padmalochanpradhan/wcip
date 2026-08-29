@@ -60,6 +60,24 @@
 
 .sl-signout:hover, .sl-changepw:hover { opacity: 1; text-decoration: underline; }
 
+.sl-adminview {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.45);
+  color: #fff;
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.sl-adminview:hover { background: rgba(255,255,255,0.3); }
+.sl-adminview mat-icon { font-size: 16px; width: 16px; height: 16px; }
+
 /* ── Content ── */
 .sl-content {
   flex: 1;
@@ -111,5 +129,6 @@
 @media (max-width: 480px) {
   .sl-username { font-size: 15px; }
   .sl-badge    { font-size: 12px; padding: 3px 9px; }
+  .sl-adminview { font-size: 12px; padding: 3px 9px; }
   .sl-nav-item { padding: 6px 10px; min-width: 52px; font-size: 10px; }
 }

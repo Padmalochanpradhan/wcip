@@ -1,16 +1,5 @@
 <div class="acb-shell">
 
-  <header class="acb-header">
-    <div class="acb-brand">
-      <div class="acb-mark">W</div>
-      <span class="acb-org">WellCentricPulse™ Health Group DC</span>
-    </div>
-    <div class="acb-header-right">
-      <span class="acb-live">● Live data</span>
-      <span class="acb-date">{{ state.fmt(today.toISOString()) }}</span>
-    </div>
-  </header>
-
   <main class="acb-page">
 
     @if (state.isLoading) {
@@ -28,7 +17,7 @@
         <div class="acb-title-row">
           <div>
             <h1 class="acb-title">Community Intelligence Brief</h1>
-            <p class="acb-sub">WellCentricPulse™ Community Intelligence Platform (WCIP)</p>
+            <p class="acb-sub">WellCentricPulse™ Community Intelligence Platform</p>
           </div>
           <button class="acb-refresh-btn" (click)="refresh()">
             <mat-icon>refresh</mat-icon> Refresh

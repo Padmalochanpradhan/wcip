@@ -117,6 +117,8 @@ export class AdminSubmissions implements OnInit {
       // Quick filter chips
       if (this.quickFilter === 'urgent') {
         if (!this.state.isUrgent(s)) return false;
+      } else if (this.quickFilter === 'lowtrust') {
+        if (this.state.trust(s) !== 'low') return false;
       } else if (this.quickFilter !== 'all') {
         if ((s.survey_title || 'Field Scan') !== this.quickFilter) return false;
       }
@@ -159,6 +161,7 @@ export class AdminSubmissions implements OnInit {
   showAll()     { this.displayLimit = this.filteredSubmissions.length; }
 
   get urgentCount() { return this.state.submissions.filter(s => this.state.isUrgent(s)).length; }
+  get lowTrustCount() { return this.state.submissions.filter(s => this.state.trust(s) === 'low').length; }
 
   get hasActiveFilters(): boolean {
     return !!(this.searchQuery || this.filterDateFrom || this.filterDateTo || this.filterSurvey || this.filterUser || this.filterWard);

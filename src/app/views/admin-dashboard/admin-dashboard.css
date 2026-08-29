@@ -60,6 +60,10 @@
   padding: 0 12px 12px;
   border-bottom: 1px solid #f0f2f4;
   margin-bottom: 4px;
+  /* Flex items default to min-width:auto, so a child's intrinsic content size
+     (see .aid-date-input below) can force this section wider than the
+     sidebar, silently clipped by .aid-sidebar-scroll's overflow-x:hidden. */
+  min-width: 0;
 }
 
 .aid-sidebar-manage { border-bottom: none; }
@@ -146,6 +150,8 @@
 
 .aid-date-input {
   width: 100%;
+  min-width: 0; /* iOS's native date-segment control has an intrinsic min-width
+                   that can otherwise overrule width:100% inside a flex column */
   border: 1px solid #ddd;
   border-radius: 7px;
   padding: 6px 8px;
@@ -154,6 +160,7 @@
   background: #fafafa;
   cursor: pointer;
   box-sizing: border-box;
+  max-width: 100%;
 }
 
 .aid-date-input:focus {

@@ -30,6 +30,10 @@
       <button class="aid-nav-item" routerLink="/admin/wards" routerLinkActive="aid-nav-active">
         <mat-icon>map</mat-icon><span>Ward breakdown</span>
       </button>
+
+      <button class="aid-nav-item" routerLink="/admin/field-prompts" routerLinkActive="aid-nav-active">
+        <mat-icon>forum</mat-icon><span>Field prompts</span>
+      </button>
     </div>
 
     <div class="aid-nav-section">
@@ -82,11 +86,11 @@
       <button class="aid-action-item" routerLink="/admin/surveys" routerLinkActive="aid-act-active">
         <mat-icon>dynamic_form</mat-icon> Manage surveys
       </button>
-      <!-- Import data — commented out for now. Uncomment to re-enable.
-      <button class="aid-action-item" routerLink="/admin/import" routerLinkActive="aid-act-active">
+      <!-- Historical Airtable import is done; hiding the entry point for production.
+           Route stays registered at /admin/import — re-add this button to re-enable. -->
+      <!-- <button class="aid-action-item" routerLink="/admin/import" routerLinkActive="aid-act-active">
         <mat-icon>upload_file</mat-icon> Import data
-      </button>
-      -->
+      </button> -->
     </div>
 
    </div>

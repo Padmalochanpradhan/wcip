@@ -1,5 +1,4 @@
-const mysql = require('mysql2/promise');
-const conn  = require('/opt/config.json');
+const { wrapHandler } = require('wcip-common');
 
 /*
   Lambda: prismGetUserByEmail-prod
@@ -8,64 +7,28 @@ const conn  = require('/opt/config.json');
           { data: [row] }        (found — email already exists)
 
   Used by the Add User dialog to prevent duplicate accounts.
+
+  DB config, CORS, OPTIONS handling, and body parsing come from the shared
+  `wcip-common` Lambda Layer module (functions/wcip-common-layer) — this
+  function needs that Layer attached (DB_SECRET_ID env var set to the prod
+  secret), replacing the old /opt/config.json layer.
 */
 
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
-
-exports.handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers: CORS, body: '' };
-  }
-
-  let body;
-  try {
-    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
-    else if (event.body && typeof event.body === 'object') body = event.body;
-    else                                                   body = event;
-  } catch {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
-
+exports.handler = wrapHandler(async (body, db) => {
   const email = body?.username;
   if (!email) {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'username (email) is required' }) };
+    const e = new Error('username (email) is required');
+    e.statusCode = 400;
+    throw e;
   }
 
-  let db;
-  try {
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname
-    });
+  const [rows] = await db.execute(
+    `SELECT id AS ID, name, email
+     FROM staff_roster
+     WHERE email = ?
+     LIMIT 1`,
+    [email]
+  );
 
-    const [rows] = await db.execute(
-      `SELECT id AS ID, name, email
-       FROM staff_roster
-       WHERE email = ?
-       LIMIT 1`,
-      [email]
-    );
-
-    return {
-      statusCode: 200,
-      headers: CORS,
-      body: JSON.stringify({ data: rows })
-    };
-  } catch (err) {
-    console.error('prismGetUserByEmail error:', err);
-    return {
-      statusCode: 500,
-      headers: CORS,
-      body: JSON.stringify({ error: err.message })
-    };
-  } finally {
-    if (db) await db.end();
-  }
-};
+  return { data: rows };
+});

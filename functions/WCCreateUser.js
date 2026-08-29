@@ -1,19 +1,16 @@
-const mysql  = require('mysql2/promise');
-const crypto = require('crypto');          // built-in — no layer needed
-const conn   = require('/opt/config.json');
+const crypto = require('crypto'); // built-in — no layer needed
+const { wrapHandler } = require('wcip-common');
 
 /*
   Lambda: WCCreateUser-prod
   Input:  { FistName, LastName, EmailID, Password, role_id, member_status, cognito_username }
   Table:  staff_roster
-*/
 
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
+  DB config, CORS, OPTIONS handling, and body parsing come from the shared
+  `wcip-common` Lambda Layer module (functions/wcip-common-layer) — this
+  function needs that Layer attached (DB_SECRET_ID env var set to the prod
+  secret), replacing the old /opt/config.json layer.
+*/
 
 function hashPassword(password) {
   return new Promise((resolve, reject) => {
@@ -25,72 +22,34 @@ function hashPassword(password) {
   });
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers: CORS, body: '' };
-  }
-
-  let body;
-  try {
-    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
-    else if (event.body && typeof event.body === 'object') body = event.body;
-    else                                                   body = event;
-  } catch {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
-
+exports.handler = wrapHandler(async (body, db) => {
   const { FistName, LastName, EmailID, Password, role_id, member_status, cognito_username } = body;
 
   if (!FistName || !LastName || !EmailID || !Password) {
-    return {
-      statusCode: 400,
-      headers: CORS,
-      body: JSON.stringify({ error: 'Missing required fields: FistName, LastName, EmailID, Password' })
-    };
+    const e = new Error('Missing required fields: FistName, LastName, EmailID, Password');
+    e.statusCode = 400;
+    throw e;
   }
 
-  let db;
-  try {
-    const passwordHash = await hashPassword(Password);
-    const name         = `${FistName.trim()} ${LastName.trim()}`;
-    const now          = new Date().toISOString().slice(0, 19).replace('T', ' ');
+  const passwordHash = await hashPassword(Password);
+  const name         = `${FistName.trim()} ${LastName.trim()}`;
+  const now          = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname
-    });
+  const [result] = await db.execute(
+    `INSERT INTO staff_roster
+       (role_id, cognito_username, name, email, password_hash, status, added_on, password_updated_on)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      role_id        ?? null,
+      cognito_username ?? null,
+      name,
+      EmailID.trim().toLowerCase(),
+      passwordHash,
+      member_status  ?? 0,
+      now,
+      now
+    ]
+  );
 
-    const [result] = await db.execute(
-      `INSERT INTO staff_roster
-         (role_id, cognito_username, name, email, password_hash, status, added_on, password_updated_on)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        role_id        ?? null,
-        cognito_username ?? null,
-        name,
-        EmailID.trim().toLowerCase(),
-        passwordHash,
-        member_status  ?? 0,
-        now,
-        now
-      ]
-    );
-
-    return {
-      statusCode: 200,
-      headers: CORS,
-      body: JSON.stringify({ message: 'User created successfully', id: result.insertId })
-    };
-  } catch (err) {
-    console.error('WCCreateUser error:', err);
-    return {
-      statusCode: 500,
-      headers: CORS,
-      body: JSON.stringify({ error: err.message })
-    };
-  } finally {
-    if (db) await db.end();
-  }
-};
+  return { message: 'User created successfully', id: result.insertId };
+});

@@ -126,7 +126,7 @@
 .al-date     { font-size: 12px; opacity: 0.65; }
 .al-username { font-size: 13px; opacity: 0.8; }
 
-.al-signout, .al-changepw {
+.al-signout, .al-changepw, .al-fieldview {
   background: rgba(255,255,255,0.12);
   border: 1px solid rgba(255,255,255,0.25);
   color: #fff;
@@ -137,7 +137,14 @@
   transition: background 0.15s;
   white-space: nowrap;
 }
-.al-signout:hover, .al-changepw:hover { background: rgba(255,255,255,0.22); }
+.al-signout:hover, .al-changepw:hover, .al-fieldview:hover { background: rgba(255,255,255,0.22); }
+
+.al-fieldview {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.al-fieldview mat-icon { font-size: 16px; width: 16px; height: 16px; }
 
 /* ── Content area ── */
 .al-content {

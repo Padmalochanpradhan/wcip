@@ -38,6 +38,11 @@
   border-color: #c62828 !important;
 }
 
+.as-chip-lowtrust.as-chip-active {
+  background: #b8860b !important;
+  border-color: #b8860b !important;
+}
+
 .as-chip-count {
   background: rgba(255,255,255,0.25);
   border-radius: 10px;

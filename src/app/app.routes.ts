@@ -20,6 +20,7 @@ import { AdminPageAccess } from './views/admin-page-access/admin-page-access';
 import { DataExplorer } from './views/data-explorer/data-explorer';
 import { AdminBrief } from './views/admin-brief/admin-brief';
 import { AdminCmBrief } from './views/admin-cm-brief/admin-cm-brief';
+import { AdminFieldPrompts } from './views/admin-field-prompts/admin-field-prompts';
 import { authGuard } from './shared/guards/auth.guard';
 import { guestGuard } from './shared/guards/guest.guard';
 import { ChangePassword } from './views/change-password/change-password';
@@ -48,8 +49,6 @@ export const routes: Routes = [
       { path: 'access-denied', component: AccessDenied },
     ]
   },
-  { path: 'admin/brief', component: AdminBrief, canActivate: [authGuard] },
-  { path: 'admin/cm-brief', component: AdminCmBrief, canActivate: [authGuard] },
   {
     path: 'admin',
     component: AdminLayout,
@@ -63,6 +62,7 @@ export const routes: Routes = [
           { path: 'overview', component: AdminOverview },
           { path: 'staff', component: AdminStaffActivity },
           { path: 'wards', component: AdminWards },
+          { path: 'field-prompts', component: AdminFieldPrompts },
           { path: 'submissions', component: AdminSubmissions },
           { path: 'submissions/:id', component: SubmissionDetail },
           { path: 'users', component: AdminUsers },
@@ -70,6 +70,8 @@ export const routes: Routes = [
           { path: 'surveys', component: AdminSurveys },
           { path: 'surveys/:id', component: AdminSurveyBuilder },
           { path: 'import', component: AdminImport },
+          { path: 'brief', component: AdminBrief },
+          { path: 'cm-brief', component: AdminCmBrief },
           { path: 'access-denied', component: AccessDenied },
         ]
       },

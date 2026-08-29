@@ -1,5 +1,6 @@
 const https = require('https');
 const http  = require('http');
+const { corsHeaders, parseBody } = require('wcip-common');
 
 /*
   Lambda: WCdataProxy-prod
@@ -9,14 +10,13 @@ const http  = require('http');
   Acts as a server-side proxy so the browser never hits
   external APIs directly (avoids CORS issues).
   Only call public, read-only URLs through this proxy.
-*/
 
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
+  No DB access, so this only pulls the shared CORS/body-parsing helpers from
+  the `wcip-common` Lambda Layer module (functions/wcip-common-layer) —
+  not the full wrapHandler, since the upstream-failure response below needs
+  a `detail` field alongside `error` that the generic wrapper's error shape
+  doesn't carry.
+*/
 
 function fetchUrl(rawUrl) {
   return new Promise((resolve, reject) => {
@@ -48,18 +48,13 @@ function fetchUrl(rawUrl) {
 }
 
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers: CORS, body: '' };
   }
 
-  let body;
-  try {
-    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
-    else if (event.body && typeof event.body === 'object') body = event.body;
-    else                                                   body = event;
-  } catch {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
+  const body = parseBody(event);
 
   const { url } = body;
   if (!url) {

@@ -3,7 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom, BehaviorSubject } from 'rxjs';
 import { AppEnvService } from './app-env.service';
 import { withTimeout } from '../utilities/with-timeout';
-import { Survey, SurveyDetail, Ward, Location, SubmissionPayload, SurveySubmission, AirtableRow, AirtableImportResult, CommunityBenchmarks } from '../models/survey.models';
+import { Survey, SurveyDetail, Ward, Location, SubmissionPayload, SurveySubmission, AirtableRow, AirtableImportResult, CommunityBenchmarks, FieldPromptAnswer } from '../models/survey.models';
 
 @Injectable({ providedIn: 'root' })
 export class SurveyService {
@@ -42,6 +42,24 @@ export class SurveyService {
   async getWards(): Promise<Ward[]> {
     const res = await firstValueFrom(
       this.http.post<any>(this.url('WCgetWards'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
+    );
+    const unwrapped = this.unwrapLambda(res);
+    const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
+    return data ?? [];
+  }
+
+  async getFieldPromptAnswers(userId: number): Promise<FieldPromptAnswer[]> {
+    const res = await firstValueFrom(
+      this.http.post<any>(this.url('WCgetFieldPromptAnswers'), JSON.stringify({ user_id: userId }), { headers: this.headers }).pipe(withTimeout(30000))
+    );
+    const unwrapped = this.unwrapLambda(res);
+    const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
+    return data ?? [];
+  }
+
+  async getAllFieldPromptAnswers(): Promise<FieldPromptAnswer[]> {
+    const res = await firstValueFrom(
+      this.http.post<any>(this.url('WCgetAllFieldPromptAnswers'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
     const unwrapped = this.unwrapLambda(res);
     const data = typeof unwrapped?.data === 'string' ? JSON.parse(unwrapped.data) : unwrapped?.data;
@@ -147,15 +165,14 @@ export class SurveyService {
   async analyzeEnvScan(
     envData: string,
     ward: string,
-    location: string,
-    staffName: string
-  ): Promise<{ summary: string; scores: { label: string; value: string }[]; themes: string[]; sentiment?: string; trust_signal?: string }> {
+    location: string
+  ): Promise<{ summary: string; scores: { label: string; value: string }[]; themes: string[]; sentiment?: string; sentiment_note?: string; trust_signal?: string }> {
     const payload = {
       action: 'analyze',
-      system: `You are the WellCentricPulse environmental AI for Washington DC. Respond ONLY with valid JSON, no markdown: {"summary":"3-4 sentence plain-language intelligence summary. Be specific and actionable.","scores":[{"label":"Built environment","value":"Good|Fair|Poor|Critical"},{"label":"Environmental burden","value":"Low|Moderate|High|Critical"},{"label":"Food access","value":"Good|Limited|Poor|Desert"},{"label":"Safety","value":"High|Moderate|Low|Critical"}],"themes":["theme1","theme2","theme3"],"sentiment":"Positive|Mixed|Negative|Urgent","trust_signal":"High|Moderate|Low|Erosion"}`,
+      system: `You are the WellCentricPulse environmental AI for Washington DC. Respond ONLY with valid JSON, no markdown: {"summary":"3-4 sentence plain-language intelligence summary. Be specific and actionable.","scores":[{"label":"Built environment","value":"Good|Fair|Poor|Critical"},{"label":"Environmental burden","value":"Low|Moderate|High|Critical"},{"label":"Food access","value":"Good|Limited|Poor|Desert"},{"label":"Safety","value":"High|Moderate|Low|Critical"}],"themes":["theme1","theme2","theme3"],"sentiment":"Positive|Mixed|Negative|Urgent","sentiment_note":"one sentence describing the emotional tone/sentiment observed","trust_signal":"High|Moderate|Low|Erosion"}`,
       messages: [{
         role: 'user',
-        content: `Ward: ${ward}\nLocation: ${location}\nStaff: ${staffName}\nDate: ${new Date().toLocaleDateString()}\n\n${envData}`
+        content: `Ward: ${ward}\nLocation: ${location}\nDate: ${new Date().toLocaleDateString()}\n\n${envData}`
       }]
     };
     const res = await firstValueFrom(
@@ -173,15 +190,14 @@ export class SurveyService {
   async analyzeNarrative(
     narrativeData: string,
     ward: string,
-    location: string,
-    staffName: string
-  ): Promise<{ summary: string; themes: string[]; urgency: string; urgency_label: string; trust_signal: string; trust_label: string }> {
+    location: string
+  ): Promise<{ summary: string; themes: string[]; sentiment: string; sentiment_note: string; urgency: string; urgency_label: string; trust_signal: string; trust_label: string }> {
     const payload = {
       action: 'analyze',
-      system: `You are the WellCentricPulse narrative AI for Washington DC. Analyze community field notes and respond ONLY with valid JSON, no markdown: {"summary":"3-4 sentence plain-language intelligence summary focused on community concerns and recommended action.","themes":["theme1","theme2","theme3"],"urgency":"Urgent|High|Moderate|Low","urgency_label":"one sentence describing the urgency level observed","trust_signal":"Erosion|Low|Moderate|High","trust_label":"one sentence describing the institutional trust level observed"}`,
+      system: `You are the WellCentricPulse narrative AI for Washington DC. Analyze community field notes and respond ONLY with valid JSON, no markdown: {"summary":"3-4 sentence plain-language intelligence summary focused on community concerns and recommended action.","themes":["theme1","theme2","theme3"],"sentiment":"Positive|Mixed|Negative|Urgent","sentiment_note":"one sentence describing the emotional tone/sentiment observed","urgency":"Urgent|High|Moderate|Low","urgency_label":"one sentence describing the urgency level observed","trust_signal":"Erosion|Low|Moderate|High","trust_label":"one sentence describing the institutional trust level observed"}`,
       messages: [{
         role: 'user',
-        content: `Ward: ${ward}\nLocation: ${location}\nStaff: ${staffName}\nDate: ${new Date().toLocaleDateString()}\n\n${narrativeData}`
+        content: `Ward: ${ward}\nLocation: ${location}\nDate: ${new Date().toLocaleDateString()}\n\n${narrativeData}`
       }]
     };
     const res = await firstValueFrom(

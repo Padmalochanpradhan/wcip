@@ -19,12 +19,14 @@
  * Password hash format: "scrypt:{salt}:{hex64}"
  * Password policy: expires after 30 days; warns for 5 days before expiry.
  *
- * Env vars required: none (DB config from /opt/config.json)
+ * DB connection comes from the shared `wcip-common` Lambda Layer module
+ * (functions/wcip-common-layer) — this function needs that Layer attached
+ * (DB_SECRET_ID env var set to the prod secret), replacing the old
+ * /opt/config.json layer. Response shape/CORS behavior are unchanged.
  */
 
-const mysql  = require('mysql2/promise');
 const crypto = require('crypto');
-const conn   = require('/opt/config.json');
+const { getDbConnection } = require('wcip-common');
 
 const EXPIRY_DAYS  = 30;
 const WARNING_DAYS = 5;
@@ -106,14 +108,7 @@ exports.handler = async (event) => {
 
   let connection;
   try {
-    connection = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname,
-      port:     3306,
-      timeout:  60000
-    });
+    connection = await getDbConnection();
 
     // Fetch user with lockout status and role name in a single query.
     // Aliases (ID, FistName, EmailID, ROLE_NAME) must match Angular's user model exactly.

@@ -23,7 +23,27 @@ export class AdminOverview implements OnInit {
 
   openSub(id: number) { this.router.navigate(['/admin/submissions', id]); }
 
+  viewAllSubmissions() {
+    this.router.navigate(['/admin/submissions'], { state: { quickFilter: 'all' } });
+  }
+
+  viewBySurvey(surveyTitle: string) {
+    this.router.navigate(['/admin/submissions'], { state: { quickFilter: surveyTitle } });
+  }
+
+  viewWards() {
+    this.router.navigate(['/admin/wards']);
+  }
+
+  viewStaff() {
+    this.router.navigate(['/admin/staff']);
+  }
+
   openUrgentFlags() {
     this.router.navigate(['/admin/submissions'], { state: { quickFilter: 'urgent' } });
+  }
+
+  viewLowTrust() {
+    this.router.navigate(['/admin/submissions'], { state: { quickFilter: 'lowtrust' } });
   }
 }

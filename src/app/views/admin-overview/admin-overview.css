@@ -182,6 +182,19 @@
   border-radius: 10px;
   padding: 2px 7px;
   flex-shrink: 0;
+  /* Fixed width so every row reserves identical space for this slot, whether
+     or not it has urgent text — .aov-hbar-track is flex:1, so an absent/
+     variable-width badge here used to make bar length inconsistent across
+     rows for reasons unrelated to the actual count. */
+  min-width: 56px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+/* Present in the DOM (keeps layout width) but not visible when a ward has
+   zero urgent flags. */
+.aov-ward-urg-empty {
+  visibility: hidden;
 }
 
 /* ── Urgent section ── */
@@ -299,4 +312,19 @@
   /* Urgent section: tighter */
   .aov-urg-section { padding: 16px 14px; }
   .aov-urg-card    { padding: 12px 12px; }
+}
+
+@media print {
+  /* Chrome/Edge don't print background-color by default unless "Background
+     graphics" is checked — these bars carry their data purely through fill
+     color with no border/text, so without this they print as empty space. */
+  .aov-vseg,
+  .aov-hbar-track,
+  .aov-hbar-fill,
+  .aov-ward-chip,
+  .aov-ward-urg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .aov-chart-card { break-inside: avoid; }
 }

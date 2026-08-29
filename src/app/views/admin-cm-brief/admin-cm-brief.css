@@ -27,30 +27,8 @@
   color: var(--cmb-gray-900);
 }
 
-/* ── Header ── */
-.cmb-header {
-  background: var(--cmb-teal-dark);
-  color: #fff;
-  height: 52px;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.cmb-brand { display: flex; align-items: center; gap: 10px; }
-.cmb-mark {
-  width: 28px; height: 28px; border-radius: 6px;
-  background: var(--cmb-teal-bright); color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 15px; font-weight: 800; flex-shrink: 0;
-}
-.cmb-org { font-size: 15px; font-weight: 500; }
-.cmb-header-right { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-.cmb-live { color: #7FE0AE; }
-.cmb-date { color: #cfe6df; }
-
 /* ── Page ── */
-.cmb-page { max-width: 980px; margin: 0 auto; padding: 28px 24px 80px; }
+.cmb-page { padding: 28px 32px 40px; }
 .cmb-loader { display: flex; justify-content: center; padding: 80px; }
 .cmb-error  { display: flex; align-items: center; gap: 8px; color: #b00; padding: 32px; font-size: 14px; }
 
@@ -200,9 +178,9 @@
 .cmb-data-note { font-size: 11px; color: var(--cmb-purple); background: var(--cmb-purple-pale); border-radius: 6px; padding: 8px 12px; margin-top: 10px; }
 
 /* ── Panel / HEDIS crosswalk table ── */
-.cmb-panel { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.cmb-panel { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; margin-bottom: 16px; overflow-x: auto; }
 .cmb-panel-title { font-size: 14px; font-weight: 600; color: var(--cmb-gray-700); margin: 0 0 16px; }
-.cmb-hedis-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cmb-hedis-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
 .cmb-hedis-table th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cmb-gray-500); padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--cmb-gray-100); }
 .cmb-hedis-table td { padding: 8px 10px; border-bottom: 1px solid var(--cmb-gray-100); vertical-align: top; }
 .cmb-hedis-table tr:last-child td { border-bottom: none; }
@@ -255,7 +233,7 @@
 .cmb-print-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
 
 @media print {
-  .cmb-header, .cmb-hero-actions, .cmb-ward-filter-row, .cmb-print-btn, .cmb-generate-btn { display: none !important; }
+  .cmb-hero-actions, .cmb-ward-filter-row, .cmb-print-btn, .cmb-generate-btn { display: none !important; }
   .cmb-page { padding: 0; max-width: 100%; }
   .cmb-hero { border: none; padding: 0 0 16px; border-bottom: 2pt solid var(--cmb-teal-dark); border-radius: 0; }
   .cmb-sdoh-grid { grid-template-columns: repeat(5, 1fr); }

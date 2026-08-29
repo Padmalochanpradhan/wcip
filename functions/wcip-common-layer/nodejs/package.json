@@ -1,0 +1,10 @@
+{
+  "name": "wcip-common-layer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependencies for the wcip-common Lambda Layer (mysql2 + Secrets Manager, shared by every WCIP Lambda that talks to the DB).",
+  "dependencies": {
+    "mysql2": "^3.11.0",
+    "@aws-sdk/client-secrets-manager": "^3.600.0"
+  }
+}

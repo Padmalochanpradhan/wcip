@@ -4,44 +4,9 @@
   font-family: 'DM Sans', system-ui, sans-serif;
 }
 
-/* ── Header ── */
-.acb-header {
-  background: #085041;
-  color: #fff;
-  height: 52px;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.acb-brand { display: flex; align-items: center; gap: 10px; }
-
-.acb-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: #1D9E75;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.acb-org { font-size: 15px; font-weight: 500; }
-
-.acb-header-right { display: flex; align-items: center; gap: 16px; font-size: 13px; }
-.acb-live { color: #7FE0AE; }
-.acb-date { color: #cfe6df; }
-
 /* ── Page ── */
 .acb-page {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 28px 24px 80px;
+  padding: 28px 32px 40px;
 }
 
 .acb-loader { display: flex; justify-content: center; padding: 80px; }

@@ -70,6 +70,82 @@
       <div class="sd-prompt-card">
         <div class="sd-prompt-label">Today's field prompt</div>
         <div class="sd-prompt-text">{{ todayPrompt }}</div>
+
+        @if (!answeringPrompt) {
+          <button type="button" class="sd-prompt-answer-btn" (click)="startAnswerPrompt()">
+            <mat-icon>edit</mat-icon> Answer this prompt
+          </button>
+        } @else {
+          <div class="sd-prompt-form">
+            <div class="sd-prompt-field">
+              <label class="sd-prompt-field-label">Ward</label>
+              <select class="sd-prompt-select" [(ngModel)]="promptWardId">
+                <option [ngValue]="null" disabled>Select ward...</option>
+                @for (w of wards; track w.id) {
+                  <option [ngValue]="w.id">{{ w.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="sd-prompt-field">
+              <label class="sd-prompt-field-label">Location</label>
+              <input class="sd-prompt-input" [(ngModel)]="promptLocation" placeholder="Block / intersection" />
+            </div>
+            <div class="sd-prompt-field">
+              <label class="sd-prompt-field-label">Your answer</label>
+              <textarea class="sd-prompt-textarea" [(ngModel)]="promptAnswer" rows="3" placeholder="Write your answer..."></textarea>
+            </div>
+            @if (promptError) {
+              <div class="sd-prompt-error">{{ promptError }}</div>
+            }
+            <div class="sd-prompt-actions">
+              <button type="button" class="sd-prompt-cancel-btn" (click)="cancelAnswerPrompt()" [disabled]="promptSubmitting">
+                Cancel
+              </button>
+              <button type="button" class="sd-prompt-submit-btn" (click)="submitPromptAnswer()" [disabled]="promptSubmitting">
+                @if (!promptSubmitting) { Submit answer } @else { Submitting... }
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (promptHistory.length > 0) {
+          <div class="sd-prompt-history">
+            <div class="sd-prompt-history-label">Your answers today ({{ promptHistory.length }})</div>
+            @for (h of promptHistory; track h.submittedAt) {
+              <div class="sd-prompt-history-item">
+                <div class="sd-prompt-history-meta">
+                  <span>{{ h.wardName }}</span>
+                  <span class="sd-prompt-history-dot">·</span>
+                  <span>{{ h.location }}</span>
+                  <span class="sd-prompt-history-time">{{ formatPromptTime(h.submittedAt) }}</span>
+                </div>
+                <div class="sd-prompt-history-answer">{{ h.answer }}</div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (promptPastHistory.length > 0) {
+          <div class="sd-prompt-history sd-prompt-history-past">
+            <button type="button" class="sd-prompt-history-toggle" (click)="togglePastHistory()">
+              <mat-icon>{{ showPastHistory ? 'expand_more' : 'chevron_right' }}</mat-icon>
+              Previous entries ({{ promptPastHistory.length }})
+            </button>
+            @if (showPastHistory) {
+              @for (h of promptPastHistory; track h.submittedAt) {
+                <div class="sd-prompt-history-item">
+                  <div class="sd-prompt-history-meta">
+                    <span>{{ h.wardName }}</span>
+                    <span class="sd-prompt-history-dot">·</span>
+                    <span>{{ h.location }}</span>
+                    <span class="sd-prompt-history-time">{{ formatPromptDate(h.submittedAt) }}</span>
+                  </div>
+                  <div class="sd-prompt-history-answer">{{ h.answer }}</div>
+                </div>
+              }
+            }
+          </div>
+        }
       </div>
     }
   }

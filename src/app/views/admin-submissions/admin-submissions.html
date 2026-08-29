@@ -37,6 +37,9 @@
     <button class="as-chip as-chip-urgent" [class.as-chip-active]="quickFilter === 'urgent'" (click)="selectQuickFilter('urgent')">
       🚩 Urgent @if (urgentCount > 0) { <span class="as-chip-count">{{ urgentCount }}</span> }
     </button>
+    <button class="as-chip as-chip-lowtrust" [class.as-chip-active]="quickFilter === 'lowtrust'" (click)="selectQuickFilter('lowtrust')">
+      Low Trust @if (lowTrustCount > 0) { <span class="as-chip-count">{{ lowTrustCount }}</span> }
+    </button>
     @for (chip of surveyChips; track chip.title) {
       <button class="as-chip" [class.as-chip-active]="quickFilter === chip.title" (click)="selectQuickFilter(chip.title)">
         {{ chip.title }} <span class="as-chip-count">{{ chip.count }}</span>

@@ -1,76 +1,43 @@
-const mysql = require('mysql2/promise');
-const conn  = require('/opt/config.json');
+const { wrapHandler } = require('wcip-common');
 
 /*
   Lambda: WCupdateSubmissionStatus-prod
   Input:  { id: number, status: 'submitted' | 'flagged' | 'reviewed' | 'draft' }
   Output: { success: true }
-*/
 
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
+  DB config, CORS, OPTIONS handling, and body parsing come from the shared
+  `wcip-common` Lambda Layer module (functions/wcip-common-layer) — this
+  function needs that Layer attached (DB_SECRET_ID env var set to the prod
+  secret), replacing the old /opt/config.json layer.
+*/
 
 const VALID_STATUSES = ['submitted', 'flagged', 'reviewed', 'draft'];
 
-exports.handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers: CORS, body: '' };
-  }
-
-  let body;
-  try {
-    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
-    else if (event.body && typeof event.body === 'object') body = event.body;
-    else                                                   body = event;
-  } catch {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
-
+exports.handler = wrapHandler(async (body, db) => {
   const { id, status } = body ?? {};
 
   if (!id || !status) {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'id and status are required' }) };
+    const e = new Error('id and status are required');
+    e.statusCode = 400;
+    throw e;
   }
 
   if (!VALID_STATUSES.includes(status)) {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: `status must be one of: ${VALID_STATUSES.join(', ')}` }) };
+    const e = new Error(`status must be one of: ${VALID_STATUSES.join(', ')}`);
+    e.statusCode = 400;
+    throw e;
   }
 
-  let db;
-  try {
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname
-    });
+  const [result] = await db.execute(
+    'UPDATE survey_submissions SET status = ? WHERE id = ?',
+    [status, id]
+  );
 
-    const [result] = await db.execute(
-      'UPDATE survey_submissions SET status = ? WHERE id = ?',
-      [status, id]
-    );
-
-    if (result.affectedRows === 0) {
-      return { statusCode: 404, headers: CORS, body: JSON.stringify({ error: 'Submission not found' }) };
-    }
-
-    return {
-      statusCode: 200,
-      headers: CORS,
-      body: JSON.stringify({ success: true, id, status })
-    };
-  } catch (err) {
-    console.error('WCupdateSubmissionStatus error:', err);
-    return {
-      statusCode: 500,
-      headers: CORS,
-      body: JSON.stringify({ error: err.message })
-    };
-  } finally {
-    if (db) await db.end();
+  if (result.affectedRows === 0) {
+    const e = new Error('Submission not found');
+    e.statusCode = 404;
+    throw e;
   }
-};
+
+  return { success: true, id, status };
+});

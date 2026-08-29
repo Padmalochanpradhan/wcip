@@ -52,6 +52,13 @@
   padding: 14px 16px 12px;
 }
 
+.awd-stat-clickable {
+  cursor: pointer;
+  transition: filter 0.12s, transform 0.12s;
+}
+.awd-stat-clickable:hover  { filter: brightness(0.96); }
+.awd-stat-clickable:active { transform: scale(0.98); }
+
 .awd-stat-neutral  { background: #efece3; }
 .awd-stat-urgent   { background: #fbe4ec; }
 .awd-stat-lowtrust { background: #faecc8; }
@@ -108,4 +115,22 @@
   .awd-card-head { flex-direction: column; align-items: flex-start; gap: 2px; }
   .awd-stat      { min-width: calc(50% - 5px); }
   .awd-stat-num  { font-size: 26px; }
+}
+
+/* ── Print ──
+   Browsers strip background colors from print by default, and the stat row's
+   flex-wrap can collapse to one item per line under the print engine's layout
+   pass. Force exact color rendering and pin the row to CSS grid (more
+   print-reliable than flex-wrap) so it matches the on-screen 4-across layout. */
+@media print {
+  .awd-stat,
+  .awd-theme-chip {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .awd-stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  }
+  .awd-card { break-inside: avoid; }
 }

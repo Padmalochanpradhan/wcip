@@ -31,6 +31,7 @@ export class AdminLayout {
 
   toggleSidebar()   { this.sidebar.toggle(); }
   goHome()          { this.router.navigate(['/admin']); }
+  goToFieldView()   { this.router.navigate(['/field-home']); }
   changePassword()  { this.router.navigate(['/change-password'], { state: { returnTo: '/admin' } }); }
   signOut()         { this.idleService.logout(); }
 }

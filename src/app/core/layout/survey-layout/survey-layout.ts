@@ -65,6 +65,14 @@ export class SurveyLayout implements OnInit, OnDestroy {
     return this.iconMap[icon] || 'assignment';
   }
 
+  get isAdmin(): boolean {
+    return this.userData.isAdmin();
+  }
+
+  goToAdmin() {
+    this.router.navigate(['/admin']);
+  }
+
   changePassword() {
     this.router.navigate(['/change-password'], { state: { returnTo: '/field-home' } });
   }

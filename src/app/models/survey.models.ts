@@ -4,6 +4,16 @@ export interface Ward {
   code: string;
 }
 
+export interface FieldPromptAnswer {
+  id: number;
+  location_text: string;
+  prompt_text: string;
+  answer_text: string;
+  submitted_at: string;
+  ward_name: string;
+  staff_name?: string; // only populated by the admin-wide endpoint
+}
+
 export interface Location {
   id: number;
   name: string;
@@ -92,12 +102,14 @@ export interface SubmissionPayload {
 
 export interface AiAnalysis {
   summary: string;
+  summary_ai_original?: string; // set only when a staffer edited the AI's summary at submit time
   scores: { label: string; value?: string; cls: string }[];
   themes: string[];
-  sentiment?: string;     // 'Positive' | 'Negative' | 'Mixed' | 'Urgent'
-  trust_signal?: string;  // 'High' | 'Moderate' | 'Low' | 'Erosion'
+  sentiment?: string;      // 'Positive' | 'Negative' | 'Mixed' | 'Urgent'
+  sentiment_note?: string;
+  trust_signal?: string;   // 'High' | 'Moderate' | 'Low' | 'Erosion'
   field_notes?: { label: string; note: string }[];
-  category?: string;      // broad content bucket from Airtable's "Topic" column (Environmental, Housing, Transportation, ...)
+  category?: string;       // broad content bucket from Airtable's "Topic" column (Environmental, Housing, Transportation, ...)
 }
 
 export type AirtableRow = Record<string, string>;

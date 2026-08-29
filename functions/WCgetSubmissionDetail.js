@@ -1,5 +1,4 @@
-const mysql = require('mysql2/promise');
-const conn  = require('/opt/config.json');
+const { wrapHandler } = require('wcip-common');
 
 /*
   Lambda: WCgetSubmissionDetail-prod
@@ -7,86 +6,52 @@ const conn  = require('/opt/config.json');
   Output: { data: SurveySubmission }
 
   Returns a single submission by id, with survey title and ward name.
+
+  DB config, CORS, OPTIONS handling, and body parsing come from the shared
+  `wcip-common` Lambda Layer module (functions/wcip-common-layer) — this
+  function needs that Layer attached (DB_SECRET_ID env var set to the prod
+  secret), replacing the old /opt/config.json layer.
 */
 
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
-
-exports.handler = async (event) => {
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers: CORS, body: '' };
-  }
-
-  let body;
-  try {
-    if (typeof event.body === 'string')                  body = JSON.parse(event.body);
-    else if (event.body && typeof event.body === 'object') body = event.body;
-    else                                                 body = event;
-  } catch {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
-
+exports.handler = wrapHandler(async (body, db) => {
   const id = body?.id;
   if (!id) {
-    return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'id is required' }) };
+    const e = new Error('id is required');
+    e.statusCode = 400;
+    throw e;
   }
 
-  let db;
-  try {
-    db = await mysql.createConnection({
-      host:     conn.dbhost,
-      user:     conn.dbuser,
-      password: conn.dbpassword,
-      database: conn.dbname
-    });
+  const [rows] = await db.execute(
+    `SELECT
+       ss.id,
+       ss.survey_id,
+       ss.user_id,
+       ss.ward_id,
+       ss.location_text,
+       ss.latitude,
+       ss.longitude,
+       ss.status,
+       ss.ai_analysis,
+       ss.submitted_at,
+       ss.reviewed_at,
+       ss.reviewed_by,
+       ss.created_at,
+       ss.updated_at,
+       s.title  AS survey_title,
+       w.name   AS ward_name
+     FROM survey_submissions ss
+     LEFT JOIN surveys s ON s.id = ss.survey_id
+     LEFT JOIN wards   w ON w.id = ss.ward_id
+     WHERE ss.id = ?
+     LIMIT 1`,
+    [id]
+  );
 
-    const [rows] = await db.execute(
-      `SELECT
-         ss.id,
-         ss.survey_id,
-         ss.user_id,
-         ss.ward_id,
-         ss.location_text,
-         ss.latitude,
-         ss.longitude,
-         ss.status,
-         ss.ai_analysis,
-         ss.submitted_at,
-         ss.reviewed_at,
-         ss.reviewed_by,
-         ss.created_at,
-         ss.updated_at,
-         s.title  AS survey_title,
-         w.name   AS ward_name
-       FROM survey_submissions ss
-       LEFT JOIN surveys s ON s.id = ss.survey_id
-       LEFT JOIN wards   w ON w.id = ss.ward_id
-       WHERE ss.id = ?
-       LIMIT 1`,
-      [id]
-    );
-
-    if (!rows.length) {
-      return { statusCode: 404, headers: CORS, body: JSON.stringify({ error: 'Submission not found' }) };
-    }
-
-    return {
-      statusCode: 200,
-      headers: CORS,
-      body: JSON.stringify({ data: rows[0] })
-    };
-  } catch (err) {
-    console.error('WCgetSubmissionDetail error:', err);
-    return {
-      statusCode: 500,
-      headers: CORS,
-      body: JSON.stringify({ error: err.message })
-    };
-  } finally {
-    if (db) await db.end();
+  if (!rows.length) {
+    const e = new Error('Submission not found');
+    e.statusCode = 404;
+    throw e;
   }
-};
+
+  return { data: rows[0] };
+});

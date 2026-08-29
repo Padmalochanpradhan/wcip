@@ -53,7 +53,7 @@
     </div>
     @if (survey.survey_type === 'narrative') {
       <div class="sf-field-group sf-location-full">
-        <label class="sf-field-label">Specific location <span class="sf-field-helper">— optional: block, intersection, or building name</span></label>
+        <label class="sf-field-label">Specific location<span class="sf-required">*</span> <span class="sf-field-helper">— block, intersection, or building name</span></label>
         <input [(ngModel)]="locationText" class="sf-input" placeholder="e.g. Alabama Ave & 14th St SE or Ballou High School" />
       </div>
     }
@@ -253,6 +253,12 @@
               }
             </div>
           }
+          @if (aiSentiment) {
+            <div class="sf-ai-signal-row">
+              <span class="sf-ai-signal-badge sf-ai-signal-sentiment">{{ aiSentiment }}</span>
+              <span class="sf-ai-signal-text">{{ aiSentimentNote }}</span>
+            </div>
+          }
           @if (aiUrgency) {
             <div class="sf-ai-signal-row">
               <span class="sf-ai-signal-badge sf-ai-signal-urgency">{{ aiUrgency }}</span>
@@ -265,7 +271,34 @@
               <span class="sf-ai-signal-text">{{ aiTrustLabel }}</span>
             </div>
           }
-          <div class="sf-ai-summary">{{ aiSummary }}</div>
+          <div class="sf-ai-summary-block">
+            @if (!isEditingSummary) {
+              <div class="sf-ai-summary">{{ aiSummary }}</div>
+              <div class="sf-ai-summary-actions">
+                <button type="button" class="sf-ai-summary-btn" (click)="isEditingSummary = true">
+                  <mat-icon>edit</mat-icon> Edit
+                </button>
+                @if (aiSummary !== aiSummaryOriginal) {
+                  <span class="sf-ai-edited-badge">Edited</span>
+                  <button type="button" class="sf-ai-summary-btn" (click)="aiSummary = aiSummaryOriginal">
+                    <mat-icon>undo</mat-icon> Revert to AI original
+                  </button>
+                }
+              </div>
+            } @else {
+              <textarea class="sf-ai-summary-textarea" [(ngModel)]="aiSummary" rows="4"></textarea>
+              <div class="sf-ai-summary-actions">
+                <button type="button" class="sf-ai-summary-btn sf-ai-summary-btn-done" (click)="isEditingSummary = false">
+                  <mat-icon>check</mat-icon> Done
+                </button>
+                @if (aiSummary !== aiSummaryOriginal) {
+                  <button type="button" class="sf-ai-summary-btn" (click)="aiSummary = aiSummaryOriginal">
+                    <mat-icon>undo</mat-icon> Revert to AI original
+                  </button>
+                }
+              </div>
+            }
+          </div>
         }
 
         <!-- ENVIRONMENTAL / GENERAL layout -->
@@ -275,7 +308,34 @@
               <span class="sf-ai-score-chip sf-ai-chip-{{ score.cls }}">{{ score.label }}{{ score.value ? ': ' + score.value : '' }}</span>
             }
           </div>
-          <div class="sf-ai-summary">{{ aiSummary }}</div>
+          <div class="sf-ai-summary-block">
+            @if (!isEditingSummary) {
+              <div class="sf-ai-summary">{{ aiSummary }}</div>
+              <div class="sf-ai-summary-actions">
+                <button type="button" class="sf-ai-summary-btn" (click)="isEditingSummary = true">
+                  <mat-icon>edit</mat-icon> Edit
+                </button>
+                @if (aiSummary !== aiSummaryOriginal) {
+                  <span class="sf-ai-edited-badge">Edited</span>
+                  <button type="button" class="sf-ai-summary-btn" (click)="aiSummary = aiSummaryOriginal">
+                    <mat-icon>undo</mat-icon> Revert to AI original
+                  </button>
+                }
+              </div>
+            } @else {
+              <textarea class="sf-ai-summary-textarea" [(ngModel)]="aiSummary" rows="4"></textarea>
+              <div class="sf-ai-summary-actions">
+                <button type="button" class="sf-ai-summary-btn sf-ai-summary-btn-done" (click)="isEditingSummary = false">
+                  <mat-icon>check</mat-icon> Done
+                </button>
+                @if (aiSummary !== aiSummaryOriginal) {
+                  <button type="button" class="sf-ai-summary-btn" (click)="aiSummary = aiSummaryOriginal">
+                    <mat-icon>undo</mat-icon> Revert to AI original
+                  </button>
+                }
+              </div>
+            }
+          </div>
           @if (aiThemes.length) {
             <div class="sf-ai-themes">
               @for (theme of aiThemes; track theme) {
