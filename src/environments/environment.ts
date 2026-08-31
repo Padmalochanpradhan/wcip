@@ -2,15 +2,15 @@ export const environment = {
   production: false,
   cognito: {
     //ECIP********************
-    userPoolId: 'us-east-1_gc9IEu0qJ',
-    clientId: '6i9ghbehvu9v8v11mku3p7agfo',
-    clientSecret: 'tfnl4d26f39sfr5a8ihqqnbr2v4sr7fkkidnqigcbprv6vfs4eu',
-    region: 'us-east-1',
+    // userPoolId: 'us-east-1_gc9IEu0qJ',
+    // clientId: '6i9ghbehvu9v8v11mku3p7agfo',
+    // clientSecret: 'tfnl4d26f39sfr5a8ihqqnbr2v4sr7fkkidnqigcbprv6vfs4eu',
+    // region: 'us-east-1',
       //Dev********************
-    // userPoolId: 'us-east-2_eD7hjiYOG',
-    // clientId: '7oj1p542t4oaeuifr776b778ep',
-    // clientSecret: 'b08a6p9ail1nqvsa4ng2831asbpqm071t0mokh8s4lguc8m502s',
-    // region: 'us-east-2',
+    userPoolId: 'us-east-1_hMpWxXcuV',
+    clientId: '7ssjupf0q05rgdoikmf49r8jp8',
+    clientSecret: 'ch1l7qa5u5j5csq47q52evsqetvkqqmf1fddd9cp2dgiprdgjan',
+    region: 'us-east-1',
     //Prod********************
     // userPoolId: 'us-east-1_uG41lZGDN',
     // clientId: '255dglcinonbee6vfv2df57pr9',
@@ -33,18 +33,9 @@ export const environment = {
   //  "endpointUrl":"https://9xk3v5wrx7.execute-api.us-east-1.amazonaws.com/dev/",
   // "fieldApiUrl": "https://9xk3v5wrx7.execute-api.us-east-1.amazonaws.com/dev/WCfieldAnalysis-dev",
      
-    // apiBaseUrl: 'https://yeuovejy1b.execute-api.us-east-2.amazonaws.com/prod',
-    // env: 'prod'
-    //    "endpointUrl":"https://e9vakopr4c.execute-api.us-east-1.amazonaws.com/dev/",
-    // "envType": "dev"  
-    // userPoolId: 'us-east-1_uG41lZGDN',
-    // clientId: '255dglcinonbee6vfv2df57pr9',
-    // clientSecret: '1h84qn6c32tnbgn8j6k98vplb5ipj2a9p2hddvu73llo4euc3dkv',
-    // region: 'us-east-1',    
-
-    // userPoolId: 'us-east-2_eD7hjiYOG',
-    // clientId: '7oj1p542t4oaeuifr776b778ep',
-    // clientSecret: 'b08a6p9ail1nqvsa4ng2831asbpqm071t0mokh8s4lguc8m502s',
-    // region: 'us-east-2',    
+    // "endpointUrl":"https://9enzmi08e6.execute-api.us-east-1.amazonaws.com/prod/",
+    // "fieldApiUrl": "https://9enzmi08e6.execute-api.us-east-1.amazonaws.com/prod/WCfieldAnalysis-prod",
+    // "envType": "prod"
+  
 };
  
