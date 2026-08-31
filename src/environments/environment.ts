@@ -22,6 +22,16 @@ export const environment = {
     // clientSecret: '1u60etkun5aiifi5gsloq8o21upnkch13k0g19u6odvu1hkqmq3l',
     // region: 'us-east-2',      
   },
+
+  // Prod Endpoints
+
+  //  "endpointUrl":"https://9enzmi08e6.execute-api.us-east-1.amazonaws.com/prod/",
+  // "fieldApiUrl": "https://9enzmi08e6.execute-api.us-east-1.amazonaws.com/prod/WCfieldAnalysis-prod",
+
+  // Dev Endpoints
+
+  //  "endpointUrl":"https://9xk3v5wrx7.execute-api.us-east-1.amazonaws.com/dev/",
+  // "fieldApiUrl": "https://9xk3v5wrx7.execute-api.us-east-1.amazonaws.com/dev/WCfieldAnalysis-dev",
      
     // apiBaseUrl: 'https://yeuovejy1b.execute-api.us-east-2.amazonaws.com/prod',
     // env: 'prod'

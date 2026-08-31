@@ -2,10 +2,14 @@
     "storageEncryption": false,
     "version": "2.0.2",
     "build": "632",
-    "endpointUrl":"https://9enzmi08e6.execute-api.us-east-1.amazonaws.com/prod/",
-    "fieldApiUrl": "https://9enzmi08e6.execute-api.us-east-1.amazonaws.com/prod/WCfieldAnalysis-prod",
-    "envType": "prod"
+    "endpointUrl":"https://9xk3v5wrx7.execute-api.us-east-1.amazonaws.com/dev",
+    "fieldApiUrl": "https://9xk3v5wrx7.execute-api.us-east-1.amazonaws.com/dev/WCfieldAnalysis-dev",
+    "envType": "dev"
 }
+
+
+
+
 
 
 
