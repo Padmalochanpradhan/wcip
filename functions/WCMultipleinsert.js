@@ -1,4 +1,4 @@
-const { getDbConnection } = require('wcip-common');
+const { getDbConnection, corsHeaders } = require('wcip-common');
 
 /*
   Lambda: WCMultipleinsert-prod
@@ -55,22 +55,36 @@ function chunkArray(array, size) {
 }
 
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
   if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200 };
+    return { statusCode: 200, headers: CORS, body: '' };
   }
 
-  // Non-proxy integration: event IS the parsed body (same pattern as WCMultiplefieldupdate)
-  const { table_name, insertDataArray } = event;
+  // Support both non-proxy integration (event IS the parsed body) and Lambda
+  // proxy integration (event.body is a JSON string) — the -dev API Gateway
+  // route may not be configured identically to -prod's.
+  let body;
+  try {
+    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
+    else if (event.body && typeof event.body === 'object') body = event.body;
+    else                                                   body = event;
+  } catch {
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'Invalid JSON' }) };
+  }
+
+  const { table_name, insertDataArray } = body;
 
   if (!Array.isArray(insertDataArray) || insertDataArray.length === 0) {
     return {
       statusCode: 400,
-      message: 'insertDataArray must be a non-empty array.',
+      headers: CORS,
+      body: JSON.stringify({ message: 'insertDataArray must be a non-empty array.' }),
     };
   }
 
   if (!isValidName(table_name)) {
-    return { statusCode: 400, message: 'Invalid table name.' };
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'Invalid table name.' }) };
   }
 
   let connection;
@@ -81,7 +95,7 @@ exports.handler = async (event) => {
       isValidName(col)
     );
     if (columns.length === 0) {
-      return { statusCode: 400, message: 'No valid columns provided.' };
+      return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'No valid columns provided.' }) };
     }
 
     // MySQL supports up to 65,535 placeholders per query
@@ -117,14 +131,17 @@ exports.handler = async (event) => {
 
     return {
       statusCode: 200,
-      message: 'Insert completed successfully',
-      totalInserted: allInsertedIds.length,
-      insertedIds: allInsertedIds.length > 0 ? Math.max(...allInsertedIds) : null,
-      batchesProcessed: batches.length,
+      headers: CORS,
+      body: JSON.stringify({
+        message: 'Insert completed successfully',
+        totalInserted: allInsertedIds.length,
+        insertedIds: allInsertedIds.length > 0 ? Math.max(...allInsertedIds) : null,
+        batchesProcessed: batches.length,
+      }),
     };
   } catch (err) {
     console.error('WCMultipleinsert error:', err);
-    return { statusCode: 500, message: 'Internal Server Error' };
+    return { statusCode: 500, headers: CORS, body: JSON.stringify({ message: 'Internal Server Error' }) };
   } finally {
     if (connection) await connection.end();
   }

@@ -1,4 +1,4 @@
-const { getDbConnection } = require('wcip-common');
+const { getDbConnection, corsHeaders } = require('wcip-common');
 
 /*
   Lambda: WCgetFieldPromptAnswers-prod
@@ -17,11 +17,29 @@ const { getDbConnection } = require('wcip-common');
 */
 
 exports.handler = async (event) => {
-  const { user_id } = event;
+  const CORS = corsHeaders(event);
+
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 200, headers: CORS, body: '' };
+  }
+
+  // Support both non-proxy integration (event IS the parsed body) and Lambda
+  // proxy integration (event.body is a JSON string) — the -dev API Gateway
+  // route may not be configured identically to -prod's.
+  let body;
+  try {
+    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
+    else if (event.body && typeof event.body === 'object') body = event.body;
+    else                                                   body = event;
+  } catch {
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ data: JSON.stringify({ error: 'Invalid JSON' }) }) };
+  }
+
+  const { user_id } = body;
   const userId = Number(user_id);
 
   if (!userId || !Number.isInteger(userId)) {
-    return { statusCode: 400, data: JSON.stringify({ error: 'user_id is required.' }) };
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ data: JSON.stringify({ error: 'user_id is required.' }) }) };
   }
 
   let connection;
@@ -39,10 +57,14 @@ exports.handler = async (event) => {
       [userId]
     );
 
-    return { statusCode: 200, data: JSON.stringify(rows), pageAccess: [] };
+    return {
+      statusCode: 200,
+      headers: CORS,
+      body: JSON.stringify({ data: JSON.stringify(rows), pageAccess: [] })
+    };
   } catch (err) {
     console.error(err);
-    return { statusCode: 500, data: JSON.stringify({ error: err.message }) };
+    return { statusCode: 500, headers: CORS, body: JSON.stringify({ data: JSON.stringify({ error: err.message }) }) };
   } finally {
     if (connection) await connection.end();
   }

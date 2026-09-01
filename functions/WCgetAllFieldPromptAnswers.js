@@ -1,4 +1,4 @@
-const { getDbConnection } = require('wcip-common');
+const { getDbConnection, corsHeaders } = require('wcip-common');
 
 /*
   Lambda: WCgetAllFieldPromptAnswers-prod
@@ -17,6 +17,12 @@ const { getDbConnection } = require('wcip-common');
 */
 
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 200, headers: CORS, body: '' };
+  }
+
   let connection;
   try {
     connection = await getDbConnection();
@@ -32,10 +38,14 @@ exports.handler = async (event) => {
        LIMIT 500`
     );
 
-    return { statusCode: 200, data: JSON.stringify(rows), pageAccess: [] };
+    return {
+      statusCode: 200,
+      headers: CORS,
+      body: JSON.stringify({ data: JSON.stringify(rows), pageAccess: [] })
+    };
   } catch (err) {
     console.error(err);
-    return { statusCode: 500, data: JSON.stringify({ error: err.message }) };
+    return { statusCode: 500, headers: CORS, body: JSON.stringify({ data: JSON.stringify({ error: err.message }) }) };
   } finally {
     if (connection) await connection.end();
   }

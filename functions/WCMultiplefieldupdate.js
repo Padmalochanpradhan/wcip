@@ -25,7 +25,7 @@
  * /opt/config.json layer. Response shape is unchanged.
  */
 
-const { getDbConnection } = require('wcip-common');
+const { getDbConnection, corsHeaders } = require('wcip-common');
 
 // Only tables explicitly listed here can be updated through this Lambda
 const ALLOWED_TABLES = new Set([
@@ -39,31 +39,45 @@ const ALLOWED_ID_FIELDS = new Set(['id', 'RECIP_NO']);
 const SAFE_COL = /^\w+$/;
 
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
   if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200 };
+    return { statusCode: 200, headers: CORS, body: '' };
   }
 
-  const { table_name, id_field_name, id_field_value, updateData } = event;
+  // Support both non-proxy integration (event IS the parsed body) and Lambda
+  // proxy integration (event.body is a JSON string) — the -dev API Gateway
+  // route may not be configured identically to -prod's.
+  let body;
+  try {
+    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
+    else if (event.body && typeof event.body === 'object') body = event.body;
+    else                                                   body = event;
+  } catch {
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'Invalid JSON' }) };
+  }
+
+  const { table_name, id_field_name, id_field_value, updateData } = body;
 
   if (!ALLOWED_TABLES.has(table_name)) {
-    return { statusCode: 400, message: `Table '${table_name}' is not permitted.` };
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: `Table '${table_name}' is not permitted.` }) };
   }
   if (!ALLOWED_ID_FIELDS.has(id_field_name)) {
-    return { statusCode: 400, message: `ID field '${id_field_name}' is not permitted.` };
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: `ID field '${id_field_name}' is not permitted.` }) };
   }
   if (!updateData || typeof updateData !== 'object' || Array.isArray(updateData)) {
-    return { statusCode: 400, message: 'updateData must be a non-empty object.' };
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'updateData must be a non-empty object.' }) };
   }
 
   const columns = Object.keys(updateData);
   if (columns.length === 0) {
-    return { statusCode: 400, message: 'updateData has no fields to update.' };
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'updateData has no fields to update.' }) };
   }
 
   // Validate every column name before building the SQL string
   for (const col of columns) {
     if (!SAFE_COL.test(col)) {
-      return { statusCode: 400, message: `Column name '${col}' contains invalid characters.` };
+      return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: `Column name '${col}' contains invalid characters.` }) };
     }
   }
 
@@ -79,12 +93,13 @@ exports.handler = async (event) => {
     const [result] = await db.execute(sql, values);
 
     return {
-      statusCode:   200,
-      affectedRows: result.affectedRows
+      statusCode: 200,
+      headers:    CORS,
+      body: JSON.stringify({ affectedRows: result.affectedRows })
     };
   } catch (err) {
     console.error('WCMultiplefieldupdate error:', err);
-    return { statusCode: 500, message: err.message };
+    return { statusCode: 500, headers: CORS, body: JSON.stringify({ message: err.message }) };
   } finally {
     if (db) await db.end();
   }

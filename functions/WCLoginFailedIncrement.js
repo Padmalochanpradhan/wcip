@@ -17,18 +17,13 @@
  * /opt/config.json layer. Response shape/CORS behavior are unchanged.
  */
 
-const { getDbConnection } = require('wcip-common');
+const { getDbConnection, corsHeaders } = require('wcip-common');
 
 const MAX_ATTEMPTS = 5;
 
-const CORS = {
-  'Access-Control-Allow-Origin':  '*',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Content-Type': 'application/json'
-};
-
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 200, headers: CORS, body: '' };
   }
@@ -96,16 +91,20 @@ exports.handler = async (event) => {
       );
     }
 
-    // Return at top level — non-proxy API Gateway: entire object becomes response body
+    // Lambda proxy integration requires `body` to be a string — API Gateway
+    // rejects any other shape as a malformed response (502).
     return {
-      statusCode:   200,
-      is_locked:    isLocked === 1,
-      attempts:     newAttempts,
-      max_attempts: MAX_ATTEMPTS
+      statusCode: 200,
+      headers:    CORS,
+      body: JSON.stringify({
+        is_locked:    isLocked === 1,
+        attempts:     newAttempts,
+        max_attempts: MAX_ATTEMPTS
+      })
     };
   } catch (err) {
     console.error('WCLoginFailedIncrement error:', err);
-    return { statusCode: 500, error: err.message };
+    return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: err.message }) };
   } finally {
     if (db) await db.end();
   }

@@ -1,15 +1,19 @@
 /**
- * Lambda: WCAuthentication-prod
+ * Lambda: WCAuthentication-prod / WCAuthentication-dev
  *
  * Authenticates a WC staff user against the MySQL staff_roster table.
  *
  * Input:  { username, password }
  * Output: { statusCode, data: JSON.stringify([user]), pageAccess: [{role_id, page_name}] }
  *
- * IMPORTANT — Non-proxy API Gateway integration:
- *   The entire return object becomes the HTTP response body.
- *   Data must be at the TOP LEVEL (not nested under a body string).
- *   Angular reads: res.data (JSON string of user array) and res.pageAccess (array).
+ * API Gateway integration type is NOT assumed to be identical across
+ * environments (confirmed: -dev is Lambda proxy integration; -prod was
+ * originally set up as non-proxy). Either way, the response fields
+ * (data, pageAccess) are returned at the TOP LEVEL, not nested under a body
+ * string — Lambda proxy integration passes the returned object straight
+ * through as JSON with no reshaping, so this works for both integration
+ * types. Angular reads: res.data (JSON string of user array) and
+ * res.pageAccess (array).
  *
  * Auth checks are ordered deliberately:
  *   1. DB lockout flag  — fastest rejection, no password work needed
@@ -19,14 +23,19 @@
  * Password hash format: "scrypt:{salt}:{hex64}"
  * Password policy: expires after 30 days; warns for 5 days before expiry.
  *
- * DB connection comes from the shared `wcip-common` Lambda Layer module
- * (functions/wcip-common-layer) — this function needs that Layer attached
- * (DB_SECRET_ID env var set to the prod secret), replacing the old
- * /opt/config.json layer. Response shape/CORS behavior are unchanged.
+ * DB config, CORS headers, and body parsing come from the shared
+ * `wcip-common` Lambda Layer module (functions/wcip-common-layer) — this
+ * function needs that Layer attached (DB_SECRET_ID env var set to the
+ * correct secret for this environment), replacing the old /opt/config.json
+ * layer. CORS headers are now returned explicitly on every response path
+ * (previously this function returned none at all, relying entirely on
+ * whatever default API Gateway CORS config existed) — needed because Lambda
+ * proxy integration does not inject CORS headers automatically the way a
+ * non-proxy integration's method response mapping can.
  */
 
 const crypto = require('crypto');
-const { getDbConnection } = require('wcip-common');
+const { getDbConnection, corsHeaders } = require('wcip-common');
 
 const EXPIRY_DAYS  = 30;
 const WARNING_DAYS = 5;
@@ -93,15 +102,31 @@ function getPasswordFields(passwordUpdatedOn) {
 }
 
 exports.handler = async (event) => {
+  const CORS = corsHeaders(event);
+
   if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200 };
+    return { statusCode: 200, headers: CORS, body: '' };
   }
 
-  const { username, password } = event;
+  // Support both non-proxy integration (event IS the parsed body — the prod
+  // setup this function was originally written for) and Lambda proxy
+  // integration (event.body is a JSON string) — the -dev API Gateway route
+  // may not be configured identically to -prod's.
+  let body;
+  try {
+    if (typeof event.body === 'string')                    body = JSON.parse(event.body);
+    else if (event.body && typeof event.body === 'object') body = event.body;
+    else                                                   body = event;
+  } catch {
+    return { statusCode: 400, headers: CORS, body: JSON.stringify({ message: 'Invalid JSON' }) };
+  }
+
+  const { username, password } = body;
 
   if (!username || !password) {
     return {
       statusCode: 400,
+      headers: CORS,
       body: JSON.stringify({ message: 'Username and password are required.' })
     };
   }
@@ -137,6 +162,7 @@ exports.handler = async (event) => {
     if (rows.length === 0) {
       return {
         statusCode: 401,
+        headers: CORS,
         body: JSON.stringify({ message: 'Invalid login credentials.' })
       };
     }
@@ -148,6 +174,7 @@ exports.handler = async (event) => {
     if (user.is_locked) {
       return {
         statusCode: 403,
+        headers: CORS,
         body: JSON.stringify({ message: 'Account is locked due to multiple failed login attempts. Please contact the administrator.' })
       };
     }
@@ -155,6 +182,7 @@ exports.handler = async (event) => {
     if (user.status !== 0) {
       return {
         statusCode: 403,
+        headers: CORS,
         body: JSON.stringify({ message: 'Account is inactive or disabled.' })
       };
     }
@@ -164,6 +192,7 @@ exports.handler = async (event) => {
     if (!passwordValid) {
       return {
         statusCode: 401,
+        headers: CORS,
         body: JSON.stringify({ message: 'Invalid login credentials.' })
       };
     }
@@ -181,16 +210,24 @@ exports.handler = async (event) => {
     const { password_hash, password_updated_on, ...safeUser } = user;
     const expiryFields = getPasswordFields(password_updated_on);
 
+    // Lambda proxy integration requires `body` to be a string — API Gateway
+    // rejects any other shape as a malformed response (502). `data` stays a
+    // JSON-stringified string inside body (Angular expects to JSON.parse it
+    // a second time), pageAccess stays a plain array.
     return {
       statusCode: 200,
-      data: JSON.stringify([{ ...safeUser, ...expiryFields }]),
-      pageAccess: pageAccessRows
+      headers: CORS,
+      body: JSON.stringify({
+        data: JSON.stringify([{ ...safeUser, ...expiryFields }]),
+        pageAccess: pageAccessRows
+      })
     };
 
   } catch (err) {
     console.error('WCAuthentication error:', err);
     return {
       statusCode: 500,
+      headers: CORS,
       body: JSON.stringify({ message: 'Internal Server Error', error: err.message })
     };
   } finally {
