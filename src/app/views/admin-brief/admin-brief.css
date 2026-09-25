@@ -6,7 +6,9 @@
 
 /* ── Page ── */
 .acb-page {
-  padding: 28px 32px 40px;
+  padding: 32px 36px 48px;
+  max-width: 1180px;
+  margin: 0 auto;
 }
 
 .acb-loader { display: flex; justify-content: center; padding: 80px; }
@@ -15,18 +17,32 @@
 .acb-card {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #e8ecef;
-  padding: 20px 22px;
-  margin-bottom: 16px;
+  border: 1px solid #edf0f2;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 10px rgba(20, 32, 50, 0.05);
+  padding: 22px 24px;
+  margin-bottom: 20px;
 }
 
 .acb-card-title {
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15.5px;
   font-weight: 700;
-  color: #1a1a1a;
-  margin: 0 0 14px;
+  color: #17211f;
+  letter-spacing: 0.01em;
+  margin: 0 0 16px;
 }
-.acb-sentiment-title { margin-top: 18px; }
+.acb-card-title::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: #1d9e75;
+  flex-shrink: 0;
+}
+.acb-sentiment-title { margin-top: 22px; }
 
 /* ── Title card ── */
 .acb-title-row {
@@ -39,27 +55,30 @@
 
 .acb-title {
   font-family: 'DM Serif Display', serif;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 400;
   color: #085041;
+  letter-spacing: -0.01em;
   margin: 0 0 4px;
 }
 
-.acb-sub { font-size: 13px; color: #888; margin: 0; }
+.acb-sub { font-size: 13px; color: #8a8a8a; margin: 0; }
 
 .acb-refresh-btn {
   display: flex; align-items: center; gap: 6px;
   background: #085041; color: #fff; border: none;
   border-radius: 8px; padding: 9px 16px; font-size: 13.5px;
   font-weight: 500; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(8, 80, 65, 0.25);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
-.acb-refresh-btn:hover { background: #0a6650; }
+.acb-refresh-btn:hover { background: #0a6650; box-shadow: 0 2px 6px rgba(8, 80, 65, 0.3); }
 .acb-refresh-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
 
 .acb-pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
 .acb-pill {
-  font-size: 12.5px; font-weight: 400; padding: 6px 12px;
+  font-size: 12.5px; font-weight: 500; padding: 6px 12px;
   border-radius: 20px; white-space: nowrap;
 }
 .acb-pill-plain { background: #f0f2f4; color: #555; }
@@ -71,47 +90,16 @@
   background: #fff;
   border-left: 3px solid #1d9e75;
   border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04);
   padding: 14px 18px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
   font-size: 13.5px;
   color: #333;
 }
 
 /* ── AI intelligence summary ── */
-.acb-brief-section { margin-bottom: 16px; }
+.acb-brief-section { margin-bottom: 20px; }
 
-.acb-brief-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #999;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 10px;
-}
-
-.acb-audience-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.acb-audience-pill {
-  background: #fff;
-  border: 1px solid #e0e0e0;
-  border-radius: 10px;
-  padding: 10px 20px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: #555;
-  cursor: pointer;
-}
-.acb-audience-pill:hover { border-color: #cfd6d3; }
-.acb-audience-pill-active {
-  background: #ddf1e7;
-  border-color: #1d9e75;
-  color: #085041;
-}
 
 .acb-generate-btn {
   display: flex;
@@ -126,15 +114,17 @@
   color: #085041;
   cursor: pointer;
   width: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.acb-generate-btn:hover { border-color: #1d9e75; }
+.acb-generate-btn:hover { border-color: #1d9e75; box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 8px rgba(29, 158, 117, 0.12); }
 .acb-generate-btn mat-icon { color: #1d9e75; }
 
 .acb-brief-card {
-  background: #085041;
+  background: linear-gradient(155deg, #085041 0%, #0a6650 100%);
   border-radius: 14px;
-  padding: 20px 22px;
+  padding: 22px 24px;
   color: #fff;
+  box-shadow: 0 4px 16px rgba(8, 80, 65, 0.18);
 }
 
 .acb-brief-card-title {
@@ -192,17 +182,19 @@
 .acb-stats-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
 .acb-stat {
   background: #fff;
-  border: 1px solid #e8ecef;
+  border: 1px solid #edf0f2;
   border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04);
   padding: 16px 16px 14px;
   min-height: 104px;
   box-sizing: border-box;
+  transition: box-shadow 0.15s ease;
 }
 
 .acb-stat-total { background: #ddf1e7; border-color: #1d9e75; }
@@ -210,9 +202,10 @@
 
 .acb-stat-num {
   font-family: 'DM Serif Display', serif;
-  font-size: 30px;
+  font-size: 31px;
   color: #085041;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .acb-stat-urgent .acb-stat-num { color: #c2185b; }
 
@@ -228,8 +221,8 @@
 .acb-charts-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 18px;
+  margin-bottom: 20px;
 }
 .acb-charts-row .acb-card { margin-bottom: 0; }
 
@@ -237,7 +230,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .acb-bar-row:last-child { margin-bottom: 0; }
 
@@ -245,19 +238,20 @@
 
 .acb-bar-track {
   flex: 1;
-  height: 6px;
-  background: #f0f2f4;
-  border-radius: 3px;
+  height: 7px;
+  background: #eef1f3;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .acb-bar-fill {
   height: 100%;
   background: #1d9e75;
-  border-radius: 3px;
+  border-radius: 4px;
+  transition: width 0.4s ease;
 }
 
-.acb-bar-num { width: 30px; text-align: right; font-size: 12.5px; color: #555; flex-shrink: 0; }
+.acb-bar-num { width: 32px; text-align: right; font-size: 12.5px; font-weight: 600; color: #333; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
 .acb-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .acb-sentiment-chip {
@@ -268,18 +262,32 @@
 .acb-theme-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
+  gap: 12px;
+  padding: 12px 0;
   border-bottom: 1px solid #f0f2f4;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .acb-theme-row:last-child { border-bottom: none; }
-.acb-theme-label { color: #333; }
-.acb-theme-pct {
-  background: #ddf1e7; color: #1f8060;
-  font-size: 11.5px; font-weight: 700;
-  padding: 3px 10px; border-radius: 12px;
+
+.acb-theme-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #ddf1e7;
+  color: #085041;
+  font-size: 11px;
+  font-weight: 700;
 }
+
+.acb-theme-label { color: #222; font-weight: 500; flex: 1 1 auto; min-width: 0; }
+
+.acb-theme-track { flex: 1 1 160px; max-width: 160px; }
+
+.acb-theme-count { width: 34px; text-align: right; font-size: 12.5px; color: #888; flex-shrink: 0; }
 
 /* ── Community context — public data benchmarks ──
    Free-standing section on the page background (not nested in an .acb-card):
@@ -287,14 +295,14 @@
    per data source. Live sources (Census/BRFSS/EJI) get a teal top border and
    a green title; static reference sources (NCQA/SAMHSA) get a navy top
    border and a navy title, matching the reference design's color coding. */
-.acb-bench-section { margin-bottom: 16px; }
+.acb-bench-section { margin-bottom: 20px; }
 
 .acb-bench-heading {
   font-size: 12.5px;
   font-weight: 700;
   color: #6b7a75;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   margin: 0 0 14px;
 }
 
@@ -305,7 +313,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: auto auto;
-  gap: 16px;
+  gap: 18px;
 }
 
 .acb-bench-col {
@@ -313,8 +321,9 @@
   grid-template-rows: subgrid;
   min-width: 0;
   background: #fdfcf9;
-  border: 1px solid #e8ecef;
+  border: 1px solid #edf0f2;
   border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04);
   overflow: hidden;
 }
 
@@ -353,13 +362,14 @@
 
 .acb-bench-value-block { flex: 0 0 auto; text-align: right; }
 
-.acb-bench-value-line { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.acb-bench-value-line { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex-wrap: nowrap; }
 
 .acb-bench-value {
   font-size: 15.5px;
   font-weight: 700;
   color: #142032;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .acb-bench-value.acb-bench-tbd { font-size: 12.5px; font-weight: 500; color: #b8860b; }
 .acb-bench-value.acb-bench-worse { color: #c2185b; }
@@ -380,7 +390,7 @@
 
 .acb-bench-pill {
   display: inline-block;
-  margin-top: 3px;
+  flex-shrink: 0;
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -411,10 +421,12 @@
 
 /* ── Recent field signals ── */
 .acb-signal-card {
-  border: 1px solid #e8ecef;
+  border: 1px solid #edf0f2;
+  border-left: 3px solid #c2185b;
   border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04);
   padding: 14px 16px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .acb-signal-card:last-child { margin-bottom: 0; }
 
@@ -424,7 +436,7 @@
   flex-wrap: wrap;
   gap: 4px;
   font-size: 12.5px;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 .acb-signal-ward { font-weight: 700; color: #085041; }
 .acb-signal-dim { color: #888; }
@@ -435,19 +447,19 @@
 }
 .acb-signal-date { margin-left: auto; font-size: 12px; color: #bbb; }
 
-.acb-signal-headline { font-size: 14px; color: #1a1a1a; margin-bottom: 4px; }
+.acb-signal-headline { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 5px; }
 .acb-signal-ai {
-  font-size: 12.5px; color: #1d9e75; font-style: italic; line-height: 1.5;
+  font-size: 12.5px; color: #1a1a1a; font-style: normal; line-height: 1.6;
 }
 
 /* ── Footer ── */
 .acb-footer {
   text-align: center;
   font-size: 12px;
-  color: #bbb;
+  color: #a8a8a8;
   border-top: 1px solid #eee;
-  padding-top: 20px;
-  margin-top: 8px;
+  padding-top: 22px;
+  margin-top: 12px;
 }
 
 /* ── Print button ── */
@@ -464,7 +476,131 @@
 .acb-print-btn:hover { background: #0a6650; }
 
 @media print {
-  .acb-print-btn, .acb-refresh-btn { display: none; }
+  .acb-print-btn, .acb-refresh-btn, .acb-pill-staff, .acb-connected, .acb-brief-regenerate, .acb-brief-empty { display: none; }
+
+  .acb-stats-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  .acb-charts-row {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  /* Repeat the title card as a running header on every printed page.
+     position:fixed was tried first but Chrome's print/PDF engine doesn't
+     reliably reserve flow space for it (content kept rendering underneath).
+     The dependable, standards-based way to get a genuinely repeating
+     print header is CSS's table-header-group — same mechanism as an HTML
+     <thead>, but applied via `display` so the markup stays plain divs. */
+  .acb-page {
+    display: table;
+    width: 100%;
+    /* No global box-sizing:border-box reset exists in this app, so under the
+       default content-box, width:100% plus this element's own left/right
+       padding (32px each, from the base .acb-page rule) added 64px on top
+       of the printable page width — pushing the last grid column's right
+       edge past the page edge and clipping its border. */
+    box-sizing: border-box;
+  }
+  .acb-title-card {
+    display: table-header-group;
+    /* Borders/background on a table-header-group box itself are unreliable
+       across browsers/print engines — move the visible card styling to an
+       inner wrapper (a normal block box) instead, and strip it from the
+       outer element so it doesn't double up on screen. */
+    border: none;
+    background: none;
+    padding: 0;
+    border-radius: 0;
+  }
+  .acb-title-card-inner {
+    background: #fff;
+    border: 1px solid #e8ecef;
+    border-bottom: 2px solid #085041;
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 24px;
+  }
+  .acb-body {
+    display: table-row-group;
+  }
+
+  /* Without this, Chrome's print pagination splits a card mid-way at the
+     page boundary — e.g. a benchmark card's navy top border rendering
+     directly over the previous card's citation line where the page broke
+     mid-card, and section headings getting stranded from their content. */
+  .acb-card,
+  .acb-bench-card,
+  .acb-bench-col,
+  .acb-signal-card,
+  .acb-stat {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .acb-card-title,
+  .acb-bench-heading,
+  .acb-bench-top {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* "Submissions by ward" / "Community trust signals" bar rows — browsers
+     strip background-color by default when printing unless told to keep
+     it, so the bar track/fill were rendering invisible (just plain text
+     rows with no chart at all). Also bump the type up a size and add
+     breathing room so the section reads as a polished chart, not a plain
+     list. */
+  .acb-card-title { font-size: 17px; }
+
+  /* Community context — public data benchmarks: bump the row text up a
+     size in print so it's comfortably readable on paper, matching the
+     chart-section type bump above. */
+  .acb-bench-title { font-size: 15px; }
+  .acb-bench-subtitle { font-size: 13px; }
+  .acb-bench-label { font-size: 14.5px; }
+  .acb-bench-value { font-size: 17px; }
+  .acb-bench-us { font-size: 13px; width: auto; }
+  .acb-bench-citation { font-size: 11.5px; }
+
+  .acb-bar-row { margin-bottom: 14px; gap: 14px; }
+  .acb-bar-lbl { width: 70px; font-size: 14px; }
+  .acb-bar-num { width: 36px; font-size: 14px; font-weight: 700; color: #1a1a1a; }
+
+  .acb-bar-track { height: 9px; }
+
+  /* AI Intelligence Summary card: keep the dark-green gradient on screen,
+     but drop it in print/PDF — flip the (originally white-on-green) text
+     back to plain dark-on-white instead of trying to force the gradient
+     to print. */
+  .acb-brief-card {
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 1px solid #e8ecef;
+  }
+  .acb-brief-card-title { color: #085041; }
+  .acb-brief-badge { background: rgba(8, 80, 65, 0.1); }
+  .acb-brief-badge mat-icon { color: #085041; }
+  .acb-brief-loading { color: #555; }
+  .acb-brief-text { color: #1a1a1a; }
+
+  /* Every element that conveys meaning through a background color (not just
+     the bar chart above) needs this, or Chrome silently drops the fill on
+     print. */
+  .acb-stat-total,
+  .acb-stat-urgent,
+  .acb-bar-track,
+  .acb-bar-fill,
+  .acb-theme-rank,
+  .acb-pill,
+  .acb-sentiment-chip,
+  .acb-bench-worse-icon,
+  .acb-bench-pill,
+  .acb-signal-tag {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* ── Tablet / mobile ── */
@@ -479,4 +615,33 @@
 @media (max-width: 1100px) and (min-width: 768px) {
   .acb-bench-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: none; }
   .acb-bench-col { grid-row: auto !important; grid-template-rows: none; }
+}
+
+/* Print's computed page width falls inside the mobile/tablet breakpoints
+   above, and their rules use !important — so this override has to come
+   after them in the file (equal-specificity !important ties resolve by
+   source order).
+
+   A multi-column CSS grid here doesn't paginate safely: each .acb-bench-col
+   is a separate grid item, so when one column's content needs to move to
+   the next printed page (break-inside: avoid won't let a card split) its
+   neighboring column in the same grid row does NOT move with it — the
+   browser leaves a blank box behind and the card resurfaces wherever it
+   fits later, which is exactly the scattered/empty-box output seen in
+   print. Plain block-level boxes paginate correctly (same reason the
+   repeating header uses table-header-group instead of position: fixed),
+   so print drops the grid entirely and stacks each column's box full
+   width, one after another. */
+@media print {
+  .acb-bench-grid {
+    display: block !important;
+  }
+  .acb-bench-col {
+    display: block !important;
+    grid-template-rows: none !important;
+    margin-bottom: 14px;
+  }
+  .acb-bench-col:last-child {
+    margin-bottom: 0;
+  }
 }

@@ -120,11 +120,11 @@ export class Login implements OnInit, OnDestroy {
             const result = await this.authService.loginfailedincrement<any>(request);
             if (result.is_locked) {
               
-               const lockeRresult =await this.authService.lockedUser<any>(request);
-              
-              if(lockeRresult.statusCode==200){
-                this.errorMessage = "Your account is locked. Please contact the administrator.";
-              }
+               // Reaching this line already means the request succeeded (a non-2xx
+               // HTTP status would have thrown above) — lockedUser's response has no
+               // client-visible statusCode field under Lambda proxy integration.
+               await this.authService.lockedUser<any>(request);
+              this.errorMessage = "Your account is locked. Please contact the administrator.";
               const message = `Account is locked due to multiple login failures (${this.username}).`;
               this.logAction('Account Lock', message);
               

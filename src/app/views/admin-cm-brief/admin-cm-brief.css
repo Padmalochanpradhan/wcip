@@ -36,6 +36,7 @@
 .cmb-hero {
   background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 16px;
   padding: 24px 28px; margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 10px rgba(20, 32, 50, 0.05);
 }
 .cmb-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
 .cmb-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cmb-teal-mid); margin: 0 0 6px; }
@@ -84,9 +85,18 @@
 }
 .cmb-bench-error { background: var(--cmb-red-pale); color: var(--cmb-red); border-radius: 10px; padding: 14px 20px; margin-bottom: 16px; font-size: 13px; }
 .cmb-bench-loader { display: flex; justify-content: center; padding: 24px; }
+.cmb-bench-section { display: block; }
 
 /* ── Section labels ── */
-.cmb-section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cmb-gray-300); margin: 0 0 10px; padding-left: 2px; }
+.cmb-section-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--cmb-gray-500); margin: 0 0 10px; padding-left: 2px;
+}
+.cmb-section-label::before {
+  content: ''; display: block; width: 3px; height: 12px;
+  background: var(--cmb-teal-bright); border-radius: 2px; flex-shrink: 0;
+}
 .cmb-section-label-mt { margin-top: 24px; }
 
 /* ── Ward filter ── */
@@ -101,7 +111,10 @@
 
 /* ── SDOH domain grid ── */
 .cmb-sdoh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 24px; }
-.cmb-sdoh-card { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; border-top: 3px solid var(--cmb-gray-300); }
+.cmb-sdoh-card {
+  background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; border-top: 3px solid var(--cmb-gray-300);
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 8px rgba(20, 32, 50, 0.04);
+}
 .cmb-sdoh-critical { border-top-color: var(--cmb-pink); }
 .cmb-sdoh-elevated { border-top-color: var(--cmb-amber); }
 .cmb-sdoh-moderate { border-top-color: var(--cmb-teal-bright); }
@@ -110,7 +123,7 @@
 .cmb-sdoh-level { font-size: 22px; font-weight: 500; color: var(--cmb-gray-900); line-height: 1.1; margin-bottom: 2px; }
 .cmb-sdoh-critical .cmb-sdoh-level { color: var(--cmb-pink); }
 .cmb-sdoh-elevated .cmb-sdoh-level { color: var(--cmb-amber); }
-.cmb-sdoh-count { font-size: 20px; font-weight: 600; color: var(--cmb-teal-dark); margin-bottom: 2px; }
+.cmb-sdoh-count { font-size: 20px; font-weight: 600; color: var(--cmb-teal-dark); margin-bottom: 2px; font-variant-numeric: tabular-nums; }
 .cmb-sdoh-of { font-size: 13px; color: var(--cmb-gray-500); font-weight: 400; }
 .cmb-sdoh-desc { font-size: 11px; color: var(--cmb-gray-500); margin-bottom: 8px; line-height: 1.4; }
 .cmb-sdoh-ncqa { font-size: 10px; font-weight: 600; color: var(--cmb-purple); background: var(--cmb-purple-pale); padding: 2px 7px; border-radius: 4px; display: inline-block; }
@@ -120,7 +133,10 @@
 /* ── Implications grid ── */
 .cmb-implication-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
 @media (max-width: 640px) { .cmb-implication-grid { grid-template-columns: 1fr; } }
-.cmb-implication-card { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; }
+.cmb-implication-card {
+  background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 8px rgba(20, 32, 50, 0.04);
+}
 .cmb-impl-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .cmb-impl-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .cmb-impl-icon mat-icon { font-size: 16px; width: 16px; height: 16px; }
@@ -135,12 +151,28 @@
 .cmb-impl-bullet { color: var(--cmb-teal-bright); flex-shrink: 0; font-size: 14px; }
 
 /* ── Ward risk table ── */
-.cmb-ward-table-wrap { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; margin-bottom: 24px; overflow-x: auto; }
-.cmb-ward-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.cmb-ward-table th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cmb-gray-500); padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--cmb-gray-100); white-space: nowrap; }
-.cmb-ward-table td { padding: 8px 10px; border-bottom: 1px solid var(--cmb-gray-100); vertical-align: middle; }
-.cmb-ward-table tr:last-child td { border-bottom: none; }
-.cmb-ward-table tr:hover td { background: var(--cmb-gray-50); }
+.cmb-ward-table-wrap {
+  background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; margin-bottom: 24px; overflow-x: auto;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 8px rgba(20, 32, 50, 0.04);
+}
+/* Built from divs laid out with CSS Grid — not display:table, and not a
+   real <table>. Either of those creates a nested CSS table formatting
+   context inside the page's own outer display:table structure (the one
+   that repeats the page header on every printed page via
+   table-header-group), and a nested table context — real <table> or
+   synthetic display:table — breaks Chrome's print pagination for the
+   whole document (confirmed: converting the real <table> to a synthetic
+   display:table one did not fix the repeating-header bug; only removing
+   the nested table formatting context entirely did). .cmb-thead/.cmb-tbody
+   /.cmb-tr use display:contents so their .cmb-th/.cmb-td children become
+   direct items of the single outer grid, giving the same visual table
+   layout without ever creating a table formatting context. */
+.cmb-ward-table { display: grid; grid-template-columns: 90px 110px 1fr 90px 90px 1fr 130px; width: 100%; font-size: 12px; }
+.cmb-ward-table .cmb-td:nth-child(2) { font-variant-numeric: tabular-nums; }
+.cmb-thead, .cmb-tbody, .cmb-tr { display: contents; }
+.cmb-th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cmb-gray-500); padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--cmb-gray-100); white-space: nowrap; }
+.cmb-td { padding: 8px 10px; border-bottom: 1px solid var(--cmb-gray-100); }
+.cmb-tbody .cmb-tr:last-child .cmb-td { border-bottom: none; }
 .cmb-ward-pill { font-size: 11px; font-weight: 600; color: var(--cmb-teal-mid); background: var(--cmb-teal-pale); padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
 .cmb-risk-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .cmb-risk-critical { background: var(--cmb-pink); }
@@ -158,7 +190,10 @@
 /* ── Public data / cost evidence cards ── */
 .cmb-data-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 24px; }
 .cmb-cost-grid { margin-bottom: 24px; }
-.cmb-data-card { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px 24px; border-top: 3px solid var(--cmb-teal-bright); }
+.cmb-data-card {
+  background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px 24px; border-top: 3px solid var(--cmb-teal-bright);
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 8px rgba(20, 32, 50, 0.04);
+}
 .cmb-data-card-ahrq { border-top-color: var(--cmb-pink); }
 .cmb-data-card-samhsa { border-top-color: var(--cmb-purple); }
 .cmb-data-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -178,12 +213,22 @@
 .cmb-data-note { font-size: 11px; color: var(--cmb-purple); background: var(--cmb-purple-pale); border-radius: 6px; padding: 8px 12px; margin-top: 10px; }
 
 /* ── Panel / HEDIS crosswalk table ── */
-.cmb-panel { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; margin-bottom: 16px; overflow-x: auto; }
-.cmb-panel-title { font-size: 14px; font-weight: 600; color: var(--cmb-gray-700); margin: 0 0 16px; }
-.cmb-hedis-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
-.cmb-hedis-table th { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cmb-gray-500); padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--cmb-gray-100); }
-.cmb-hedis-table td { padding: 8px 10px; border-bottom: 1px solid var(--cmb-gray-100); vertical-align: top; }
-.cmb-hedis-table tr:last-child td { border-bottom: none; }
+.cmb-panel {
+  background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 12px; padding: 20px; margin-bottom: 16px; overflow-x: auto;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04), 0 2px 8px rgba(20, 32, 50, 0.04);
+}
+.cmb-panel-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 600; color: var(--cmb-gray-700); margin: 0 0 16px;
+}
+.cmb-panel-title::before {
+  content: ''; display: block; width: 3px; height: 14px;
+  background: var(--cmb-teal-bright); border-radius: 2px; flex-shrink: 0;
+}
+/* Same CSS-Grid-based table as .cmb-ward-table, for the same reason — see
+   the comment above .cmb-ward-table. */
+.cmb-hedis-table { display: grid; grid-template-columns: 170px 1fr 1fr 80px; width: 100%; min-width: 560px; font-size: 12px; }
+.cmb-hedis-table .cmb-td { align-self: start; }
 .cmb-hedis-measure { font-weight: 600; color: var(--cmb-blue); }
 .cmb-hedis-signal-cell { font-size: 11px; color: var(--cmb-gray-500); }
 .cmb-hedis-action { font-size: 11px; color: var(--cmb-teal-mid); font-style: italic; }
@@ -191,7 +236,11 @@
 
 /* ── AI guidance ── */
 .cmb-generate-btn { margin-bottom: 16px; }
-.cmb-member-guide { background: var(--cmb-teal-dark); border-radius: 12px; padding: 28px 32px; margin-bottom: 16px; }
+.cmb-member-guide {
+  background: linear-gradient(155deg, #085041 0%, #0a6650 100%);
+  border-radius: 12px; padding: 28px 32px; margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(8, 80, 65, 0.18);
+}
 .cmb-member-guide-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .cmb-member-guide-icon { width: 30px; height: 30px; border-radius: 50%; background: var(--cmb-teal-bright); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; flex-shrink: 0; }
 .cmb-member-guide-label { font-size: 12px; font-weight: 600; color: var(--cmb-teal-light); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -207,7 +256,10 @@
 
 /* ── Recent field signals ── */
 .cmb-signal-feed { margin-bottom: 16px; }
-.cmb-signal-card { background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 10px; padding: 16px 20px; margin-bottom: 10px; }
+.cmb-signal-card {
+  background: #fff; border: 1px solid var(--cmb-gray-100); border-radius: 10px; padding: 16px 20px; margin-bottom: 10px;
+  box-shadow: 0 1px 2px rgba(20, 32, 50, 0.04);
+}
 .cmb-signal-urgent { border-left: 3px solid var(--cmb-pink); }
 .cmb-signal-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .cmb-signal-ward { font-size: 11px; font-weight: 600; color: var(--cmb-teal-mid); }
@@ -232,18 +284,103 @@
 }
 .cmb-print-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
 
-@media print {
-  .cmb-hero-actions, .cmb-ward-filter-row, .cmb-print-btn, .cmb-generate-btn { display: none !important; }
-  .cmb-page { padding: 0; max-width: 100%; }
-  .cmb-hero { border: none; padding: 0 0 16px; border-bottom: 2pt solid var(--cmb-teal-dark); border-radius: 0; }
-  .cmb-sdoh-grid { grid-template-columns: repeat(5, 1fr); }
-  .cmb-implication-grid { grid-template-columns: 1fr 1fr; }
-  .cmb-member-guide { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .cmb-sdoh-card, .cmb-implication-card, .cmb-panel { page-break-inside: avoid; }
-  .cmb-ncqa-banner { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-}
-
 @media (max-width: 640px) {
   .cmb-page { padding: 16px 12px 60px; }
   .cmb-hero { padding: 18px 18px; }
+}
+
+/* Print's computed page width falls inside the @media (max-width: 640px)
+   breakpoint above, so this block must come after it in the file — equal-
+   specificity ties resolve by source order, and the grid column counts
+   below need !important to reliably win over that breakpoint's rules. */
+@media print {
+  .cmb-hero-actions, .cmb-ward-filter-row, .cmb-print-btn, .cmb-generate-btn,
+  .cmb-brief-regenerate, .cmb-print-hide {
+    display: none !important;
+  }
+
+  .cmb-page {
+    padding: 0;
+    max-width: 100%;
+    display: table;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Repeating page header — same table-header-group technique used on the
+     Community Intelligence Brief page. position:fixed does not reliably
+     reserve flow space in Chrome's print engine; display:table +
+     table-header-group (the same mechanism as an HTML <thead>) does. The
+     ward-risk and HEDIS crosswalk tables further down this page are built
+     with CSS Grid, not display:table or a real <table> — a nested table
+     formatting context anywhere inside .cmb-body broke this repeat (real
+     <table> and synthetic display:table were both tried and both broke
+     it; removing the nested table context entirely is what fixed it). */
+  .cmb-title-card {
+    display: table-header-group;
+    border: none; background: none; padding: 0; border-radius: 0; box-shadow: none;
+  }
+  .cmb-title-card-inner {
+    background: #fff;
+    border: 1px solid var(--cmb-gray-100);
+    border-bottom: 2px solid var(--cmb-teal-dark);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 20px;
+  }
+  .cmb-body { display: table-row-group; }
+
+  /* These grids are plain, single-level grids — each card is its own grid
+     item, not a multi-card column group — so they paginate safely at any
+     column count. Pin the counts explicitly since the mobile breakpoint
+     above would otherwise collapse them at print's computed page width. */
+  .cmb-sdoh-grid { grid-template-columns: repeat(5, 1fr) !important; }
+  .cmb-implication-grid { grid-template-columns: 1fr 1fr !important; }
+  .cmb-data-grid { grid-template-columns: 1fr 1fr !important; }
+
+  .cmb-sdoh-card, .cmb-implication-card, .cmb-data-card,
+  .cmb-signal-card, .cmb-member-guide {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* .cmb-tr no longer generates a box (display: contents, so its cells sit
+     directly in the table's grid), so break-inside has to go on the cells
+     themselves rather than the row. */
+  .cmb-td {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .cmb-section-label, .cmb-panel-title {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* AI care management guidance card: keep the dark-green gradient on
+     screen, but drop it in print — flip the white-on-green text back to
+     plain dark-on-white instead of trying to force the gradient to print
+     (mirrors the same fix on the Community Intelligence Brief page). */
+  .cmb-member-guide {
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 1px solid var(--cmb-gray-100);
+  }
+  .cmb-member-guide-label { color: var(--cmb-teal-dark); }
+  .cmb-member-guide-icon { background: var(--cmb-teal-bright); }
+  .cmb-member-guide-generating { color: #555; }
+  .cmb-member-guide-text { color: var(--cmb-gray-900); }
+
+  /* Every element that conveys meaning through a background color needs
+     this, or Chrome silently drops the fill on print. */
+  .cmb-badge-teal, .cmb-badge-amber, .cmb-badge-blue, .cmb-badge-purple, .cmb-badge-gray,
+  .cmb-ncqa-banner, .cmb-ncqa-chip,
+  .cmb-sdoh-ncqa, .cmb-sdoh-hedis,
+  .cmb-impl-purple, .cmb-impl-blue, .cmb-impl-amber, .cmb-impl-teal,
+  .cmb-ward-pill, .cmb-risk-dot,
+  .cmb-flag-indicator, .cmb-data-note, .cmb-alert-flag,
+  .cmb-signal-urgent-badge, .cmb-signal-trust, .cmb-signal-topic {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

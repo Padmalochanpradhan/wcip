@@ -12,31 +12,35 @@
 
     @if (!state.isLoading && !state.loadError) {
 
-      <!-- Hero -->
-      <div class="cmb-hero">
-        <div class="cmb-hero-top">
-          <div>
-            <p class="cmb-eyebrow">WellCentricPulse™ Community Intelligence Platform</p>
-            <h1 class="cmb-title">Case Manager Community Intelligence Brief</h1>
-            <p class="cmb-sub">DC Ward-level SDOH signals mapped to NCQA CM/CCM standards and HEDIS quality measures</p>
+      <!-- Hero (repeats as a page header in print via table-header-group) -->
+      <div class="cmb-hero cmb-title-card">
+        <div class="cmb-title-card-inner">
+          <div class="cmb-hero-top">
+            <div>
+              <p class="cmb-eyebrow">WellCentricPulse™ Community Intelligence Platform</p>
+              <h1 class="cmb-title">Case Manager Community Intelligence Brief</h1>
+              <p class="cmb-sub">DC Ward-level SDOH signals mapped to NCQA CM/CCM standards and HEDIS quality measures</p>
+            </div>
+            <div class="cmb-hero-actions">
+              <button class="cmb-btn-primary" (click)="refresh()">
+                <mat-icon>refresh</mat-icon> Refresh
+              </button>
+              <button class="cmb-btn-secondary" (click)="print()">
+                <mat-icon>print</mat-icon> Print / PDF
+              </button>
+            </div>
           </div>
-          <div class="cmb-hero-actions">
-            <button class="cmb-btn-primary" (click)="refresh()">
-              <mat-icon>refresh</mat-icon> Refresh
-            </button>
-            <button class="cmb-btn-secondary" (click)="print()">
-              <mat-icon>print</mat-icon> Print / PDF
-            </button>
+          <div class="cmb-meta-badges">
+            <span class="cmb-badge cmb-badge-gray">{{ fmtLong(today.toISOString()) }}</span>
+            <span class="cmb-badge cmb-badge-teal">{{ filteredSubs.length }} submissions</span>
+            <span class="cmb-badge cmb-badge-amber">{{ metaWardCount }} ward{{ metaWardCount !== 1 ? 's' : '' }} active</span>
+            <span class="cmb-badge cmb-badge-purple">NCQA CM/CCM Aligned</span>
+            <span class="cmb-badge cmb-badge-blue">HEDIS SNS-E</span>
           </div>
-        </div>
-        <div class="cmb-meta-badges">
-          <span class="cmb-badge cmb-badge-gray">{{ fmtLong(today.toISOString()) }}</span>
-          <span class="cmb-badge cmb-badge-teal">{{ filteredSubs.length }} submissions</span>
-          <span class="cmb-badge cmb-badge-amber">{{ metaWardCount }} ward{{ metaWardCount !== 1 ? 's' : '' }} active</span>
-          <span class="cmb-badge cmb-badge-purple">NCQA CM/CCM Aligned</span>
-          <span class="cmb-badge cmb-badge-blue">HEDIS SNS-E</span>
         </div>
       </div>
+
+      <div class="cmb-body">
 
       <!-- NCQA compliance banner -->
       <div class="cmb-ncqa-banner">
@@ -113,29 +117,36 @@
       <!-- Ward-level risk summary -->
       <p class="cmb-section-label">Ward-level risk summary — case caseload planning</p>
       <div class="cmb-ward-table-wrap">
-        <table class="cmb-ward-table">
-          <thead>
-            <tr>
-              <th>Ward</th><th>Submissions</th><th>Primary SDOH risk</th><th>Trust level</th><th>Urgent flags</th><th>Key HEDIS signals</th><th>Z-codes to consider</th>
-            </tr>
-          </thead>
-          <tbody>
+        <div class="cmb-ward-table" role="table">
+          <div class="cmb-thead" role="rowgroup">
+            <div class="cmb-tr" role="row">
+              <div class="cmb-th" role="columnheader">Ward</div>
+              <div class="cmb-th" role="columnheader">Submissions</div>
+              <div class="cmb-th" role="columnheader">Primary SDOH risk</div>
+              <div class="cmb-th" role="columnheader">Trust level</div>
+              <div class="cmb-th" role="columnheader">Urgent flags</div>
+              <div class="cmb-th" role="columnheader">Key HEDIS signals</div>
+              <div class="cmb-th" role="columnheader">Z-codes to consider</div>
+            </div>
+          </div>
+          <div class="cmb-tbody" role="rowgroup">
             @for (r of wardRiskRows; track r.ward) {
-              <tr>
-                <td><span class="cmb-ward-pill">{{ r.ward }}</span></td>
-                <td>{{ r.total }}</td>
-                <td><span class="cmb-risk-dot" [class.cmb-risk-critical]="r.riskCls === 'risk-critical'" [class.cmb-risk-elevated]="r.riskCls === 'risk-elevated'" [class.cmb-risk-moderate]="r.riskCls === 'risk-moderate'" [class.cmb-risk-low]="r.riskCls === 'risk-low'"></span>{{ r.topTopic }}</td>
-                <td><span class="cmb-trust-label" [class.cmb-trust-low]="r.trust === 'Low'" [class.cmb-trust-high]="r.trust === 'High'" [class.cmb-trust-mod]="r.trust === 'Moderate'">{{ r.trust }}</span></td>
-                <td>@if (r.urgent > 0) { <strong class="cmb-urgent-num">{{ r.urgent }}</strong> } @else { — }</td>
-                <td class="cmb-hedis-signal">{{ r.hedisSignal }}</td>
-                <td class="cmb-zcode">{{ r.zcode }}</td>
-              </tr>
+              <div class="cmb-tr" role="row">
+                <div class="cmb-td" role="cell"><span class="cmb-ward-pill">{{ r.ward }}</span></div>
+                <div class="cmb-td" role="cell">{{ r.total }}</div>
+                <div class="cmb-td" role="cell"><span class="cmb-risk-dot" [class.cmb-risk-critical]="r.riskCls === 'risk-critical'" [class.cmb-risk-elevated]="r.riskCls === 'risk-elevated'" [class.cmb-risk-moderate]="r.riskCls === 'risk-moderate'" [class.cmb-risk-low]="r.riskCls === 'risk-low'"></span>{{ r.topTopic }}</div>
+                <div class="cmb-td" role="cell"><span class="cmb-trust-label" [class.cmb-trust-low]="r.trust === 'Low'" [class.cmb-trust-high]="r.trust === 'High'" [class.cmb-trust-mod]="r.trust === 'Moderate'">{{ r.trust }}</span></div>
+                <div class="cmb-td" role="cell">@if (r.urgent > 0) { <strong class="cmb-urgent-num">{{ r.urgent }}</strong> } @else { — }</div>
+                <div class="cmb-td cmb-hedis-signal" role="cell">{{ r.hedisSignal }}</div>
+                <div class="cmb-td cmb-zcode" role="cell">{{ r.zcode }}</div>
+              </div>
             }
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
       <!-- DC community context — public data benchmarks -->
+      <section class="cmb-bench-section">
       <p class="cmb-section-label">DC community context — public data benchmarks</p>
 
       @if (benchmarksLoading) {
@@ -196,6 +207,7 @@
 
         </div>
       }
+      </section>
 
       <!-- SDOH utilization cost evidence (static reference content) -->
       <p class="cmb-section-label cmb-section-label-mt">SDOH utilization cost evidence</p>
@@ -227,56 +239,63 @@
       <!-- HEDIS measure crosswalk -->
       <div class="cmb-panel">
         <p class="cmb-panel-title">HEDIS measure crosswalk — field signals to quality gaps</p>
-        <table class="cmb-hedis-table">
-          <thead>
-            <tr><th>HEDIS measure</th><th>Field signal observed</th><th>Case manager action</th><th>Alert</th></tr>
-          </thead>
-          <tbody>
+        <div class="cmb-hedis-table" role="table">
+          <div class="cmb-thead" role="rowgroup">
+            <div class="cmb-tr" role="row">
+              <div class="cmb-th" role="columnheader">HEDIS measure</div>
+              <div class="cmb-th" role="columnheader">Field signal observed</div>
+              <div class="cmb-th" role="columnheader">Case manager action</div>
+              <div class="cmb-th" role="columnheader">Alert</div>
+            </div>
+          </div>
+          <div class="cmb-tbody" role="rowgroup">
             @for (r of hedisCrosswalkRows; track r.measure) {
-              <tr>
-                <td class="cmb-hedis-measure">{{ r.measure }}</td>
-                <td class="cmb-hedis-signal-cell">{{ r.signal }}</td>
-                <td class="cmb-hedis-action">{{ r.action }}</td>
-                <td>@if (r.alert) { <span class="cmb-alert-flag">Review</span> } @else { — }</td>
-              </tr>
+              <div class="cmb-tr" role="row">
+                <div class="cmb-td cmb-hedis-measure" role="cell">{{ r.measure }}</div>
+                <div class="cmb-td cmb-hedis-signal-cell" role="cell">{{ r.signal }}</div>
+                <div class="cmb-td cmb-hedis-action" role="cell">{{ r.action }}</div>
+                <div class="cmb-td" role="cell">@if (r.alert) { <span class="cmb-alert-flag">Review</span> } @else { — }</div>
+              </div>
             }
-          </tbody>
-        </table>
+          </div>
+        </div>
       </div>
 
       <!-- AI care management guidance -->
-      @if (!guidanceGenerating && !guidanceSummary) {
-        <button type="button" class="cmb-btn-primary cmb-generate-btn" (click)="generateGuidance()">
-          <mat-icon>auto_awesome</mat-icon> Generate AI care management guidance
-        </button>
-      }
-
-      @if (guidanceError) {
-        <div class="cmb-bench-error">{{ guidanceError }}</div>
-      }
-
-      @if (guidanceGenerating) {
-        <div class="cmb-member-guide">
-          <div class="cmb-member-guide-header">
-            <span class="cmb-member-guide-icon">✦</span>
-            <span class="cmb-member-guide-label">AI care management guidance — NCQA CM/CCM aligned</span>
-          </div>
-          <div class="cmb-member-guide-generating">Generating NCQA-aligned care management guidance…</div>
-        </div>
-      }
-
-      @if (!guidanceGenerating && guidanceSummary) {
-        <div class="cmb-member-guide">
-          <div class="cmb-member-guide-header">
-            <span class="cmb-member-guide-icon">✦</span>
-            <span class="cmb-member-guide-label">AI care management guidance — NCQA CM/CCM aligned</span>
-          </div>
-          <div class="cmb-member-guide-text">{{ guidanceSummary }}</div>
-          <button type="button" class="cmb-brief-regenerate" (click)="generateGuidance()">
-            <mat-icon>refresh</mat-icon> Regenerate
+      <div class="cmb-guidance-section" [class.cmb-print-hide]="!guidanceSummary">
+        @if (!guidanceGenerating && !guidanceSummary) {
+          <button type="button" class="cmb-btn-primary cmb-generate-btn" (click)="generateGuidance()">
+            <mat-icon>auto_awesome</mat-icon> Generate AI care management guidance
           </button>
-        </div>
-      }
+        }
+
+        @if (guidanceError) {
+          <div class="cmb-bench-error">{{ guidanceError }}</div>
+        }
+
+        @if (guidanceGenerating) {
+          <div class="cmb-member-guide">
+            <div class="cmb-member-guide-header">
+              <span class="cmb-member-guide-icon">✦</span>
+              <span class="cmb-member-guide-label">AI care management guidance — NCQA CM/CCM aligned</span>
+            </div>
+            <div class="cmb-member-guide-generating">Generating NCQA-aligned care management guidance…</div>
+          </div>
+        }
+
+        @if (!guidanceGenerating && guidanceSummary) {
+          <div class="cmb-member-guide">
+            <div class="cmb-member-guide-header">
+              <span class="cmb-member-guide-icon">✦</span>
+              <span class="cmb-member-guide-label">AI care management guidance — NCQA CM/CCM aligned</span>
+            </div>
+            <div class="cmb-member-guide-text">{{ guidanceSummary }}</div>
+            <button type="button" class="cmb-brief-regenerate" (click)="generateGuidance()">
+              <mat-icon>refresh</mat-icon> Regenerate
+            </button>
+          </div>
+        }
+      </div>
 
       <!-- Recent field signals -->
       <p class="cmb-section-label">Recent field signals — case manager view</p>
@@ -312,6 +331,8 @@
       <!-- Footer -->
       <div class="cmb-footer">
         WellCentricPulse™ Community Intelligence Platform · Washington, DC · NCQA CM/CCM Reference Brief · {{ fmtTime(today.toISOString()) }}
+      </div>
+
       </div>
 
     }

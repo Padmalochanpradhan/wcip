@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Subscription } from 'rxjs';
 import { SurveyService } from '../../services/survey.service';
 import { HeaderService } from '../../services/header.service';
 import { AdminStateService } from '../../services/admin-state.service';
@@ -15,11 +16,13 @@ import { FieldPromptAnswer } from '../../models/survey.models';
   templateUrl: './admin-field-prompts.html',
   styleUrl: './admin-field-prompts.css'
 })
-export class AdminFieldPrompts implements OnInit {
+export class AdminFieldPrompts implements OnInit, OnDestroy {
   answers: FieldPromptAnswer[] = [];
   isLoading = true;
   loadError = '';
   searchQuery = '';
+
+  private refreshSub?: Subscription;
 
   constructor(
     private readonly surveyService: SurveyService,
@@ -30,6 +33,15 @@ export class AdminFieldPrompts implements OnInit {
   async ngOnInit() {
     this.headerService.setTitle('FIELD PROMPTS');
     await this.load();
+
+    // The sidebar's "Refresh data" button only reloads AdminStateService's
+    // own `submissions` — this page keeps a separate `answers` array, so it
+    // would otherwise show stale data after a refresh. Re-fetch ours too.
+    this.refreshSub = this.state.refreshed$.subscribe(() => this.load());
+  }
+
+  ngOnDestroy() {
+    this.refreshSub?.unsubscribe();
   }
 
   async load() {

@@ -31,7 +31,7 @@ export class Auth {
   /** Verifies credentials and returns user data + page access list. */
   async login<TResponse>(request: LoginRequest): Promise<TResponse> {
     const body = JSON.stringify(request);
-    const requestUrl = `${this.environmentService.endpointUrl()}/WCAuthentication-${this.environmentService.envType()}`;
+    const requestUrl = `${this.environmentService.endpointUrl()}WCAuthentication-${this.environmentService.envType()}`;
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
     try {
@@ -48,7 +48,7 @@ export class Auth {
   /** Increments the failed-attempt counter; locks the DB row at 5 attempts. */
   async loginfailedincrement<TResponse>(request: UsernameRequest): Promise<TResponse> {
     const body = JSON.stringify(request);
-    const requestUrl = `${this.environmentService.endpointUrl()}/WCLoginFailedIncrement-${this.environmentService.envType()}`;
+    const requestUrl = `${this.environmentService.endpointUrl()}WCLoginFailedIncrement-${this.environmentService.envType()}`;
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
     try {
@@ -65,7 +65,7 @@ export class Auth {
   /** Disables the Cognito user after the DB lock flag is set (dual lockout). */
   async lockedUser<TResponse>(request: UsernameRequest): Promise<TResponse> {
     const body = JSON.stringify(request);
-    const requestUrl = `${this.environmentService.endpointUrl()}/WCLockedCognitoUser-${this.environmentService.envType()}`;
+    const requestUrl = `${this.environmentService.endpointUrl()}WCLockedCognitoUser-${this.environmentService.envType()}`;
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
     try {
@@ -82,7 +82,7 @@ export class Auth {
   /** Resets the failed-attempt counter and clears the lock on successful login. */
   async loginSuccessReset<TResponse>(request: UsernameRequest): Promise<TResponse> {
     const body = JSON.stringify(request);
-    const requestUrl = `${this.environmentService.endpointUrl()}/WCLoginSuccessReset-${this.environmentService.envType()}`;
+    const requestUrl = `${this.environmentService.endpointUrl()}WCLoginSuccessReset-${this.environmentService.envType()}`;
     const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
 
     try {

@@ -1,9 +1,17 @@
 import { Injectable } from '@angular/core';
+import { Subject } from 'rxjs';
 import { SurveyService } from './survey.service';
 import { SurveySubmission } from '../models/survey.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminStateService {
+
+  // Fired after every load() completes (including the sidebar's "Refresh
+  // data" button) — lets pages that keep their own separate data (e.g.
+  // AdminFieldPrompts, whose answers[] isn't part of `submissions`) react
+  // to a refresh they'd otherwise miss entirely.
+  private readonly refreshedSource = new Subject<void>();
+  readonly refreshed$ = this.refreshedSource.asObservable();
 
   submissions: SurveySubmission[] = [];
   isLoading = false;
@@ -91,6 +99,7 @@ export class AdminStateService {
       this.loadError = err?.message || 'Failed to load data.';
     } finally {
       this.isLoading = false;
+      this.refreshedSource.next();
     }
   }
 

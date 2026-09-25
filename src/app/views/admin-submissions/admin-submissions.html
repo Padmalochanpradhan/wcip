@@ -26,6 +26,14 @@
         Advanced Search
         @if (hasActiveFilters) { <span class="as-active-dot"></span> }
       </button>
+      <button class="as-search-toggle" (click)="exportNarrativeCsv()" [disabled]="!narrativeSubmissions.length" title="Download filtered Narrative Input submissions as a CSV file">
+        <mat-icon>download</mat-icon>
+        Export Narrative CSV
+      </button>
+      <button class="as-search-toggle" (click)="exportEnvScanCsv()" [disabled]="!envScanSubmissions.length" title="Download filtered Environmental Scan submissions as a CSV file">
+        <mat-icon>download</mat-icon>
+        Export Env Scan CSV
+      </button>
     </div>
   </div>
 

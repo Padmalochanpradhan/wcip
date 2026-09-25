@@ -115,7 +115,14 @@ export class ConfigService {
 
     const parsed = this.parseLambdaBody(res);
 
-    if ((res.statusCode ?? parsed?.statusCode) !== 200 || parsed?.status === 'error') {
+    // Under Lambda proxy integration, HttpClient only ever sees the parsed
+    // content of `body` — there is no top-level `statusCode` field (a
+    // non-2xx HTTP status already makes the request above reject/throw
+    // before this line, so reaching here means it succeeded). Only treat
+    // statusCode as a failure signal when the response actually carries one
+    // (the older non-proxy convention some functions still use).
+    const statusCode = res?.statusCode ?? parsed?.statusCode;
+    if ((statusCode !== undefined && statusCode !== 200) || parsed?.status === 'error') {
       throw new Error(
         parsed?.message || parsed?.error ||
         'Failed to create user. Password does not meet policy requirements.'
@@ -145,9 +152,12 @@ export class ConfigService {
     );
 
     const parsed = this.parseLambdaBody(res);
-    const statusCode = res?.statusCode ?? parsed?.statusCode;
 
-    if (statusCode !== 200) {
+    // See createCognitoUser() above — under Lambda proxy integration there
+    // is no top-level statusCode field visible to the client at all, so
+    // only treat it as a failure signal when it's actually present.
+    const statusCode = res?.statusCode ?? parsed?.statusCode;
+    if (statusCode !== undefined && statusCode !== 200) {
       throw new Error(
         parsed?.message || parsed?.error ||
         res?.message || res?.error ||
@@ -175,9 +185,12 @@ export class ConfigService {
     );
 
     const parsed = this.parseLambdaBody(res);
-    const statusCode = res?.statusCode ?? parsed?.statusCode;
 
-    if (statusCode !== 200) {
+    // See createCognitoUser()/updateCognitoUser() above — no top-level
+    // statusCode field is visible to the client under Lambda proxy
+    // integration, so only treat it as a failure signal when present.
+    const statusCode = res?.statusCode ?? parsed?.statusCode;
+    if (statusCode !== undefined && statusCode !== 200) {
       throw new Error(
         parsed?.message || parsed?.error ||
         res?.message || res?.error ||

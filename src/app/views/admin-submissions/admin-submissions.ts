@@ -205,4 +205,131 @@ export class AdminSubmissions implements OnInit {
     if (!iso) return '';
     return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
+
+  /* ── CSV export — client requested downloadable QC logs matching the
+     original Airtable "Narrative Inputs" / "Environmental Scans" grid
+     exports (timestamp, staff member, what was entered). Two separate
+     files, one per survey type, each matching that reference column
+     layout — built client-side from data already loaded on this page, so
+     each exports exactly whatever the current filters/search show.
+
+     "Staff Roster" (present in both reference files) has no direct
+     equivalent in our data model — the closest identifying field we have
+     is the staff member's email, so it's populated from staff_email. ── */
+  private formatTimestamp(iso: string): string {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'
+    });
+  }
+
+  private csvCell(value: unknown): string {
+    const s = (value ?? '').toString();
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  private downloadCsv(filename: string, headers: string[], rows: string[][]): void {
+    const lines = [headers, ...rows].map(row => row.map(c => this.csvCell(c)).join(','));
+    // Leading BOM so Excel opens the file as UTF-8 instead of guessing ANSI
+    // and mangling any special characters in staff/ward/free-text fields.
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  get isNarrative()  { return (s: { survey_title?: string }) => (s.survey_title || '').toLowerCase().includes('narrative'); }
+
+  get narrativeSubmissions() { return this.filteredSubmissions.filter(s => this.isNarrative(s)); }
+  get envScanSubmissions()   { return this.filteredSubmissions.filter(s => !this.isNarrative(s)); }
+
+  exportNarrativeCsv(): void {
+    const headers = [
+      'Staff Name', 'Ward', 'Input Type', 'Topic', 'Engagement Tone', 'Trust Observed',
+      'Field Notes', 'AI Themes', 'AI Sentiment', 'AI Sentiment Note', 'AI Trust Signal',
+      'AI Summary', 'Submitted At', 'Staff Roster', 'Location',
+    ];
+
+    const rows = this.narrativeSubmissions.map(s => {
+      const ai = s.ai_analysis;
+      // Case-insensitive, and each field checks every label wording the live
+      // Narrative Inputs survey has used over time — the question labels
+      // were edited in Admin > Manage Surveys at some point (confirmed by
+      // comparing pre/post ~Aug 21, 2026 submissions): "Input Type" / "Topic
+      // Area" / "Engagement Tone" / "Trust Observed" (older) became "Input
+      // type" / "Topic area" / "Engagement tone" / "Institutional trust
+      // observed" (current). Matching only one casing/wording meant every
+      // submission made after that edit silently fell through to blank
+      // columns, even though the data was present under the new label.
+      const noteAny = (...labels: string[]) => {
+        const wanted = labels.map(l => l.toLowerCase());
+        return ai?.field_notes?.find(fn => wanted.includes(fn.label.toLowerCase()))?.note || '';
+      };
+      const fieldNotesText = noteAny('Field Notes', 'Field notes')
+        || (ai?.field_notes ?? []).map(fn => `${fn.label}: ${fn.note}`).join(' | ');
+      // Imports store the broad category as ai_analysis.category (from the
+      // Airtable "Topic" column); the live Narrative Inputs survey instead
+      // asks a "Topic Area" question, landing in field_notes like Input
+      // Type and Field Notes. Check both so the column is populated either way.
+      const topic = ai?.category || noteAny('Topic Area', 'Topic area');
+      return [
+        s.staff_name || '',
+        s.ward_name || '',
+        noteAny('Input Type', 'Input type'),
+        topic,
+        noteAny('Engagement Tone', 'Engagement tone'),
+        noteAny('Trust Observed', 'Institutional Trust Observed', 'Institutional trust observed'),
+        fieldNotesText,
+        (ai?.themes ?? []).join(', '),
+        ai?.sentiment || '',
+        ai?.sentiment_note || '',
+        ai?.trust_signal || '',
+        ai?.summary || '',
+        this.formatTimestamp(s.submitted_at || s.created_at),
+        s.staff_email || '',
+        s.location_text || '',
+      ];
+    });
+
+    this.downloadCsv(`Narrative Inputs ${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  }
+
+  exportEnvScanCsv(): void {
+    const headers = [
+      'Staff Name', 'Ward', 'Location', 'Raw Scan Data', 'AI Scores',
+      'AI Themes', 'AI Summary', 'Submitted At', 'Staff Roster',
+    ];
+
+    const rows = this.envScanSubmissions.map(s => {
+      const ai = s.ai_analysis;
+      // Reconstructs the original "Raw Scan Data" grid text as closely as our
+      // stored ai_analysis.field_notes allows. Imported rows keep their
+      // original per-section grouping; live (non-imported) submissions store
+      // one note per question with no section grouping, so those come back
+      // as a flat "Label: value" list instead of bracketed sections.
+      const rawScanData = (ai?.field_notes ?? [])
+        .map(fn => `[${fn.label}]\n${fn.note}`)
+        .join('\n');
+      const aiScores = (ai?.scores ?? [])
+        .map(sc => `${sc.label}: ${sc.value ?? ''}`)
+        .join(' | ');
+
+      return [
+        s.staff_name || '',
+        s.ward_name || '',
+        s.location_text || '',
+        rawScanData,
+        aiScores,
+        (ai?.themes ?? []).join(', '),
+        ai?.summary || '',
+        this.formatTimestamp(s.submitted_at || s.created_at),
+        s.staff_email || '',
+      ];
+    });
+
+    this.downloadCsv(`Environmental Scans ${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  }
 }

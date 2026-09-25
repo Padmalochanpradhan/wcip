@@ -224,16 +224,16 @@ export class SurveyService {
     };
     const payload = {
       action: 'analyze',
-      max_tokens: 1500,
+      max_tokens: 2200,
       system: `You are a senior intelligence analyst for WellCentricPulse™ Health Group DC, a community health consulting firm operating in Washington DC. Based on the real field data and public benchmark data provided below, write an executive intelligence brief tailored for ${audienceFraming[audience]}
 
-Open with a title, then a short header block naming the audience and reference period, then exactly 3 paragraphs:
+Open with a title, then exactly 3 paragraphs — do not include a "Prepared for", "Reference Period", "Prepared by" or any other header/metadata block:
 
 Paragraph 1: Summarize what the field team observed across DC wards — the human conditions on the ground.
 Paragraph 2: Identify the 2-3 most critical patterns and their direct implications for health outcomes and community wellbeing. Where field observations align with or exceed the public data benchmarks provided, call that out explicitly — it validates the field observations with population-level evidence.
 Paragraph 3: ${paragraph3ByAudience[audience]}
 
-Write in authoritative, clear prose — no bullet points. Cite specific wards where relevant. This should read like it came from a senior advisor who has been on the ground.
+Write in authoritative, clear prose — no bullet points. Cite specific wards where relevant. This should read like it came from a senior advisor who has been on the ground. Keep the entire brief (title + 3 paragraphs) to roughly 550-700 words total, and make sure paragraph 3 reaches a complete, natural conclusion — never cut off mid-sentence.
 
 REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the underlying counts provided (state the count and total, and a ward comparison, rather than a bare percentage) wherever the data below supports it. Do not invent statistics beyond what is provided below.`,
       messages: [{ role: 'user', content: dataSummary }],
@@ -252,7 +252,7 @@ REQUIRED DISPLAY RULE: when citing a field-data statistic, ground it in the unde
   async generateCareManagementGuidance(wardFilter: string, dataSummary: string): Promise<string> {
     const payload = {
       action: 'analyze',
-      max_tokens: 1500,
+      max_tokens: 2600,
       system: `You are a clinical quality advisor supporting Medicaid and commercial health plan case managers in Washington DC. Using NCQA Case Management and Complex Case Management accreditation standards as your framework, write a structured care management guidance brief based on real community field intelligence.
 
 The brief must have FOUR clearly labeled sections:
@@ -269,7 +269,7 @@ Based on the field data, identify which community conditions should trigger CCM 
 SECTION 4 - MEMBER-LEVEL APPLICATION GUIDANCE
 Give case managers 4 specific, actionable talking points or questions they can use in their next member contact — informed by what was observed in the community. These should feel natural in a conversation, not clinical. Help the case manager connect community context to the member's individual situation.
 
-Write in clear, direct clinical language appropriate for an experienced case manager. No jargon for jargon's sake. Ground every recommendation in the field data.
+Write in clear, direct clinical language appropriate for an experienced case manager. No jargon for jargon's sake. Ground every recommendation in the field data. Keep each of the 4 sections concise (roughly 90-130 words each), and make sure Section 4 reaches a complete, natural conclusion — never cut off mid-sentence.
 
 Public data benchmarks for DC (use to contextualize field findings):
 CDC BRFSS: Hypertension 37.4% (US 33.5%), Obesity 31.2% (US 30.3%), Asthma 11.3% (US 8.9%), Mental health poor 14+ days 16.8% (US 14.4%)

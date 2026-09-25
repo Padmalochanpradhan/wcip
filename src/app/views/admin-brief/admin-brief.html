@@ -14,22 +14,26 @@
 
       <!-- Title card -->
       <div class="acb-card acb-title-card">
-        <div class="acb-title-row">
-          <div>
-            <h1 class="acb-title">Community Intelligence Brief</h1>
-            <p class="acb-sub">WellCentricPulse™ Community Intelligence Platform</p>
+        <div class="acb-title-card-inner">
+          <div class="acb-title-row">
+            <div>
+              <h1 class="acb-title">Community Intelligence Brief</h1>
+              <p class="acb-sub">WellCentricPulse™ Community Intelligence Platform</p>
+            </div>
+            <button class="acb-refresh-btn" (click)="refresh()">
+              <mat-icon>refresh</mat-icon> Refresh
+            </button>
           </div>
-          <button class="acb-refresh-btn" (click)="refresh()">
-            <mat-icon>refresh</mat-icon> Refresh
-          </button>
-        </div>
-        <div class="acb-pill-row">
-          <span class="acb-pill acb-pill-plain">{{ fmtLong(today.toISOString()) }}</span>
-          <span class="acb-pill acb-pill-teal">{{ state.total }} submissions</span>
-          <span class="acb-pill acb-pill-amber">{{ state.wardsActive }} ward{{ state.wardsActive !== 1 ? 's' : '' }} active</span>
-          <span class="acb-pill acb-pill-plain">{{ state.staffReporting }} staff reporting</span>
+          <div class="acb-pill-row">
+            <span class="acb-pill acb-pill-plain">{{ fmtLong(today.toISOString()) }}</span>
+            <span class="acb-pill acb-pill-teal">{{ state.total }} submissions</span>
+            <span class="acb-pill acb-pill-amber">{{ state.wardsActive }} ward{{ state.wardsActive !== 1 ? 's' : '' }} active</span>
+            <span class="acb-pill acb-pill-plain acb-pill-staff">{{ state.staffReporting }} staff reporting</span>
+          </div>
         </div>
       </div>
+
+      <div class="acb-body">
 
       <!-- Connected banner -->
       <div class="acb-connected">
@@ -112,10 +116,14 @@
       @if (state.topThemes.length > 0) {
         <div class="acb-card">
           <h2 class="acb-card-title">Top themes across all submissions</h2>
-          @for (t of state.topThemes; track t.label) {
+          @for (t of state.topThemes.slice(0, 5); track t.label; let i = $index) {
             <div class="acb-theme-row">
+              <span class="acb-theme-rank">{{ i + 1 }}</span>
               <span class="acb-theme-label">{{ t.label }}</span>
-              <span class="acb-theme-pct">{{ t.pct }}%</span>
+              <div class="acb-bar-track acb-theme-track">
+                <div class="acb-bar-fill" [style.width.%]="(t.count / state.topThemes[0].count) * 100"></div>
+              </div>
+              <span class="acb-theme-count">{{ t.count }}</span>
             </div>
           }
         </div>
@@ -154,10 +162,10 @@
                               @if (m.worse) {
                                 <span class="acb-bench-worse-icon">▲</span>
                               }
+                              @if (m.worse && m.badge) {
+                                <span class="acb-bench-pill">{{ m.badge }}</span>
+                              }
                             </div>
-                            @if (m.worse && m.badge) {
-                              <span class="acb-bench-pill">{{ m.badge }}</span>
-                            }
                           </div>
                           @if (m.usValue) {
                             <span class="acb-bench-us">{{ m.usValue }}</span>
@@ -175,20 +183,7 @@
       </section>
 
       <!-- AI intelligence summary -->
-      <div class="acb-brief-section">
-        <div class="acb-brief-label">Select brief audience</div>
-        <div class="acb-audience-row">
-          @for (a of briefAudiences; track a) {
-            <button
-              type="button"
-              class="acb-audience-pill"
-              [class.acb-audience-pill-active]="selectedAudience === a"
-              (click)="selectAudience(a)">
-              {{ a }}
-            </button>
-          }
-        </div>
-
+      <div class="acb-brief-section" [class.acb-brief-empty]="!briefSummary">
         @if (!briefGenerating && !briefSummary) {
           <button type="button" class="acb-generate-btn" (click)="generateBrief()">
             <mat-icon>auto_awesome</mat-icon> Generate AI intelligence summary
@@ -224,23 +219,23 @@
       </div>
 
       <!-- Recent field signals -->
-      @if (state.urgentSubs.length > 0) {
+      @if (recentSubs.length > 0) {
         <div class="acb-card">
           <h2 class="acb-card-title">Recent field signals</h2>
-          @for (sub of state.urgentSubs; track sub.id) {
+          @for (sub of recentSubs; track sub.id) {
             <div class="acb-signal-card">
               <div class="acb-signal-top">
                 <span class="acb-signal-ward">{{ sub.ward_name || 'Ward —' }}</span>
                 @if (sub.location_text) { <span class="acb-signal-dim">· {{ sub.location_text }}</span> }
                 <span class="acb-signal-dim">· {{ sub.survey_title || 'Field Scan' }}</span>
-                <span class="acb-signal-tag">URGENT</span>
+                @if (state.isUrgent(sub)) { <span class="acb-signal-tag">URGENT</span> }
                 <span class="acb-signal-date">{{ state.fmtShort(sub.submitted_at || sub.created_at) }}</span>
               </div>
               @if (state.headline(sub)) {
                 <div class="acb-signal-headline">{{ state.headline(sub) }}</div>
               }
               @if (sub.ai_analysis?.summary) {
-                <div class="acb-signal-ai">{{ sub.ai_analysis!.summary.slice(0, 220) }}{{ sub.ai_analysis!.summary.length > 220 ? '…' : '' }}</div>
+                <div class="acb-signal-ai">{{ sub.ai_analysis!.summary }}</div>
               }
             </div>
           }
@@ -250,6 +245,8 @@
       <!-- Footer -->
       <div class="acb-footer">
         WellCentricPulse™ Community Intelligence Platform · Washington, DC · Data refreshed {{ fmtTime(today.toISOString()) }}
+      </div>
+
       </div>
 
     }

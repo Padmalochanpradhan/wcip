@@ -244,6 +244,11 @@ export class SurveyForm implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.selectedWardId) {
+      this.analyzeError = 'Ward is required.';
+      return;
+    }
+
     if (this.survey.survey_type === 'narrative' && !this.locationText.trim()) {
       this.analyzeError = 'Specific location is required.';
       return;
@@ -302,6 +307,11 @@ export class SurveyForm implements OnInit, OnDestroy {
     const missingRequired = this.firstMissingRequired();
     if (missingRequired) {
       this.submitError = `${missingRequired} is required.`;
+      return;
+    }
+
+    if (!this.selectedWardId) {
+      this.submitError = 'Ward is required.';
       return;
     }
 

@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AdminStateService } from '../../services/admin-state.service';
 import { SurveyService } from '../../services/survey.service';
-import { CommunityBenchmark, CommunityBenchmarks } from '../../models/survey.models';
+import { CommunityBenchmark, CommunityBenchmarks, SurveySubmission } from '../../models/survey.models';
 
 type BriefAudience = 'Health Plan' | 'DC Government' | 'Both';
 
@@ -22,7 +22,6 @@ export class AdminBrief implements OnInit {
   benchmarksLoading = false;
   benchmarksError = '';
 
-  readonly briefAudiences: BriefAudience[] = ['Health Plan', 'DC Government', 'Both'];
   selectedAudience: BriefAudience = 'Health Plan';
   briefGenerating = false;
   briefSummary: string | null = null;
@@ -65,10 +64,11 @@ export class AdminBrief implements OnInit {
     ];
   }
 
-  selectAudience(a: BriefAudience) {
-    this.selectedAudience = a;
-    this.briefSummary = null;
-    this.briefError = '';
+  // Last 10 submissions overall (not just urgent-flagged), newest first.
+  get recentSubs(): SurveySubmission[] {
+    return [...this.state.submissions]
+      .sort((a, b) => (b.submitted_at || b.created_at) > (a.submitted_at || a.created_at) ? 1 : -1)
+      .slice(0, 10);
   }
 
   async generateBrief() {
@@ -76,12 +76,25 @@ export class AdminBrief implements OnInit {
     this.briefError = '';
     this.briefSummary = null;
     try {
-      this.briefSummary = await this.surveyService.generateIntelligenceBrief(this.selectedAudience, this.buildBriefDataSummary());
+      const raw = await this.surveyService.generateIntelligenceBrief(this.selectedAudience, this.buildBriefDataSummary());
+      this.briefSummary = this.stripBriefHeaderLines(raw);
     } catch (err: any) {
       this.briefError = err?.message || 'Failed to generate intelligence summary.';
     } finally {
       this.briefGenerating = false;
     }
+  }
+
+  // Strips any "Prepared for:", "Reference Period:", "Prepared by:" (etc.)
+  // header lines the model may still emit despite the prompt instruction
+  // not to, so the PDF never shows this metadata block.
+  private stripBriefHeaderLines(text: string): string {
+    return text
+      .split('\n')
+      .filter(line => !/^\s*\**\s*(prepared for|prepared by|reference period)\s*[:\-]/i.test(line))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   }
 
   // Plain-text digest of everything on this page — field-submission stats,
