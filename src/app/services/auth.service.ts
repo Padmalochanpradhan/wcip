@@ -238,6 +238,29 @@ export class AuthService {
   }
 
 
+  private refreshInFlight: Promise<string | null> | null = null;
+
+  /**
+   * ID token for API calls, refreshed first if it expires within a minute.
+   * Concurrent callers share one refresh. Null when nobody is signed in.
+   */
+  async getValidIdToken(): Promise<string | null> {
+    const token = this.getIdToken();
+    if (!token) return null;
+    const expiry = Number(localStorage.getItem('token_expiry') || 0);
+    if (Date.now() < expiry - 60_000) return token;
+    if (!localStorage.getItem('refresh_token')) return token;
+    this.refreshInFlight ??= this.refreshToken().finally(() => { this.refreshInFlight = null; });
+    return (await this.refreshInFlight) ?? token;
+  }
+
+  /** Drops the signed-in user and all Cognito tokens (no navigation). */
+  clearSession(): void {
+    this.clearUser();
+    ['access_token', 'id_token', 'refresh_token', 'token_expiry', 'username'].forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+  }
+
   isTokenExpired(): boolean {
     const expiry = localStorage.getItem('token_expiry');
     if (!expiry) return true;

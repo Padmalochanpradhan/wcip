@@ -1,0 +1,140 @@
+<div class="page-wrapper">
+
+  <div class="brand-header">
+    <div class="brand-icon-box">
+      <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg" width="38" height="38" aria-hidden="true">
+        <circle cx="22" cy="22" r="15" stroke="#3C9E90" stroke-width="2.8"/>
+        <circle cx="22" cy="22" r="6.5" stroke="#3C9E90" stroke-width="2.8"/>
+        <line x1="22" y1="4" x2="22" y2="12" stroke="#3C9E90" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="22" y1="32" x2="22" y2="40" stroke="#3C9E90" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="4" y1="22" x2="12" y2="22" stroke="#3C9E90" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="32" y1="22" x2="40" y2="22" stroke="#3C9E90" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-name">WellCentricPulse™</div>
+    <div class="brand-sub">Field Intelligence Community Outreach App</div>
+  </div>
+
+  <mat-card class="reg-card">
+
+    <ol class="steps" aria-label="Registration progress">
+      <li [class.active]="step === 'form'" [class.done]="step !== 'form'">1. Your details</li>
+      <li [class.active]="step === 'verify'" [class.done]="step === 'done'">2. Verify email</li>
+      <li [class.active]="step === 'done'">3. Start demo</li>
+    </ol>
+
+    @if (errorMessage) {
+      <div class="alert-box error-box" role="alert"><mat-icon>error</mat-icon><span>{{ errorMessage }}</span></div>
+    }
+    @if (infoMessage) {
+      <div class="alert-box info-box" role="status"><mat-icon>info</mat-icon><span>{{ infoMessage }}</span></div>
+    }
+
+    <!-- Step 1: details -->
+    @if (step === 'form') {
+      <h2 class="reg-heading">Request a demo account</h2>
+      <p class="reg-sub">Try WellCentricPulse free for your organization. One demo account is available per company.</p>
+
+      <form #f="ngForm" (ngSubmit)="submit(f)" novalidate>
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Your name</mat-label>
+          <input matInput name="user_name" [(ngModel)]="form.user_name" (blur)="onBlur('user_name')" autocomplete="name" required maxlength="100" />
+          @if (fieldErrors['user_name']) { <mat-hint class="field-error">{{ fieldErrors['user_name'] }}</mat-hint> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Business email</mat-label>
+          <input matInput type="email" name="email" [(ngModel)]="form.email" (blur)="onBlur('email')" autocomplete="email" required maxlength="150" />
+          @if (fieldErrors['email']) { <mat-hint class="field-error">{{ fieldErrors['email'] }}</mat-hint> }
+          @else { <mat-hint>Use your company email. Personal addresses (Gmail, Yahoo, Outlook…) aren't accepted.</mat-hint> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Phone number</mat-label>
+          <input matInput type="tel" name="phone" [(ngModel)]="form.phone" (blur)="onBlur('phone')" autocomplete="tel" required maxlength="30" />
+          @if (fieldErrors['phone']) { <mat-hint class="field-error">{{ fieldErrors['phone'] }}</mat-hint> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Company name</mat-label>
+          <input matInput name="company_name" [(ngModel)]="form.company_name" (blur)="onBlur('company_name')" autocomplete="organization" required maxlength="200" />
+          @if (fieldErrors['company_name']) { <mat-hint class="field-error">{{ fieldErrors['company_name'] }}</mat-hint> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Company address</mat-label>
+          <textarea matInput name="company_address" rows="2" [(ngModel)]="form.company_address" (blur)="onBlur('company_address')" autocomplete="street-address" required maxlength="500"></textarea>
+          @if (fieldErrors['company_address']) { <mat-hint class="field-error">{{ fieldErrors['company_address'] }}</mat-hint> }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Create a password</mat-label>
+          <input matInput [type]="showPassword ? 'text' : 'password'" name="password" [(ngModel)]="form.password" (blur)="onBlur('password')" autocomplete="new-password" required />
+          <button mat-icon-button matSuffix type="button" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'" tabindex="-1">
+            <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (fieldErrors['password']) { <mat-hint class="field-error">{{ fieldErrors['password'] }}</mat-hint> }
+        </mat-form-field>
+        <ul class="pw-rules" aria-label="Password requirements">
+          @for (r of passwordRules; track r.label) {
+            <li [class.met]="ruleMet(r.re)"><mat-icon>{{ ruleMet(r.re) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>{{ r.label }}</li>
+          }
+        </ul>
+
+        <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+          <mat-label>Confirm password</mat-label>
+          <input matInput [type]="showPassword ? 'text' : 'password'" name="confirm" [(ngModel)]="form.confirm" (blur)="onBlur('confirm')" autocomplete="new-password" required />
+          @if (fieldErrors['confirm']) { <mat-hint class="field-error">{{ fieldErrors['confirm'] }}</mat-hint> }
+        </mat-form-field>
+
+        <button class="primary-btn" type="submit" [disabled]="isLoading">
+          @if (!isLoading) { Register & send verification code }
+          @else { <mat-progress-spinner diameter="22" mode="indeterminate" class="btn-spinner"></mat-progress-spinner> }
+        </button>
+      </form>
+    }
+
+    <!-- Step 2: verify -->
+    @if (step === 'verify') {
+      <div class="verify-section">
+        <mat-icon class="big-icon">mark_email_read</mat-icon>
+        <h2 class="reg-heading">Check your email</h2>
+        <p class="reg-sub">We sent a 6-digit verification code to<br><strong>{{ form.email }}</strong></p>
+        @if (successMessage) {
+          <div class="alert-box success-box" role="status"><mat-icon>check_circle</mat-icon><span>{{ successMessage }}</span></div>
+        }
+        <mat-form-field appearance="outline" class="code-field" subscriptSizing="dynamic">
+          <mat-label>Verification code</mat-label>
+          <input #codeInput matInput name="code" [ngModel]="code" (ngModelChange)="onCodeInput($event)" maxlength="6"
+                 inputmode="numeric" autocomplete="one-time-code" class="code-input" placeholder="------" />
+        </mat-form-field>
+        <button class="primary-btn" type="button" (click)="verify()" [disabled]="isLoading || code.length !== 6">
+          @if (!isLoading) { Verify email }
+          @else { <mat-progress-spinner diameter="22" mode="indeterminate" class="btn-spinner"></mat-progress-spinner> }
+        </button>
+        <p class="small-links">
+          Didn't get it? Check your spam folder, or
+          @if (resendIn > 0) { <span class="muted">resend code in {{ resendIn }}s</span> }
+          @else { <button type="button" class="link-btn" (click)="resend()">resend the code</button> }
+          · <button type="button" class="link-btn" (click)="backToForm()">change email</button>
+        </p>
+      </div>
+    }
+
+    <!-- Step 3: done -->
+    @if (step === 'done') {
+      <div class="verify-section">
+        <mat-icon class="big-icon ok">verified</mat-icon>
+        <h2 class="reg-heading">Your demo account is active</h2>
+        <p class="reg-sub">
+          Your trial runs until <strong>{{ trialDateText }}</strong>.<br>
+          Sign in with <strong>{{ form.email }}</strong>. On first sign-in you'll scan a QR code with an authenticator app
+          (Google Authenticator, Microsoft Authenticator, Authy…), then go straight to the demo survey.
+        </p>
+        <button class="primary-btn" type="button" (click)="goToLogin()">Sign in to start the demo</button>
+      </div>
+    }
+
+    <p class="footer-link">Already have an account? <a routerLink="/login">Sign in</a></p>
+  </mat-card>
+</div>

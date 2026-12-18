@@ -1,0 +1,103 @@
+:host { display: block; width: 100%; }
+
+.page-wrapper {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #EDEBE5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  box-sizing: border-box;
+}
+
+.brand-header { text-align: center; margin-bottom: 24px; }
+.brand-icon-box {
+  width: 72px; height: 72px; border-radius: 18px; border: 2px solid #3C9E90; background: #fff;
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+}
+.brand-name { font-size: 24px; font-weight: 700; color: #3C9E90; line-height: 1.25; }
+.brand-sub { font-size: 13px; color: #999; margin-top: 5px; letter-spacing: 0.02em; }
+
+.reg-card {
+  width: 100%;
+  max-width: 560px;
+  padding: 28px 32px 22px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.09) !important;
+  background: #fff !important;
+}
+
+.steps {
+  display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 22px;
+  font-size: 12px; font-weight: 600; color: #aaa;
+}
+.steps li { flex: 1; padding-top: 8px; border-top: 3px solid #e4e1da; }
+.steps li.active { color: #1d9e75; border-top-color: #1d9e75; }
+.steps li.done { color: #3C9E90; border-top-color: #9fd3c7; }
+
+.reg-heading { font-size: 22px; font-weight: 700; color: #1a1a1a; margin: 0 0 6px; }
+.reg-sub { font-size: 14px; color: #777; margin: 0 0 20px; line-height: 1.55; }
+
+.full-width { width: 100%; display: block; margin-bottom: 16px; }
+/* Global styles.css pins the subscript to 1px and shifts hints up 18px, which makes
+   multi-line hints overlap the next field. Let the hint take real height on this page. */
+.full-width ::ng-deep .mat-mdc-form-field-subscript-wrapper { height: auto !important; line-height: 1.4; }
+.full-width ::ng-deep .mat-mdc-form-field-subscript-wrapper:has(.mat-mdc-form-field-hint) { margin-top: -18px; }
+.full-width ::ng-deep .mat-mdc-form-field-hint-wrapper,
+.full-width ::ng-deep .mat-mdc-form-field-error-wrapper { position: static !important; top: 0 !important; padding: 0 4px; }
+textarea { resize: vertical; }
+.full-width ::ng-deep .mat-mdc-form-field-hint { font-family: inherit; font-size: 12.5px; color: #888; }
+.full-width ::ng-deep .mat-mdc-form-field-hint.field-error { color: #c62828; }
+
+.pw-rules {
+  list-style: none; padding: 0; margin: -8px 0 16px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px;
+  font-size: 12.5px; color: #888;
+}
+.pw-rules li { display: flex; align-items: center; gap: 6px; }
+.pw-rules mat-icon { font-size: 16px; width: 16px; height: 16px; color: #bbb; }
+.pw-rules li.met { color: #2e7d32; }
+.pw-rules li.met mat-icon { color: #2e7d32; }
+
+.primary-btn {
+  width: 100%; height: 48px; background: #1d9e75; color: #fff; border: none; border-radius: 8px;
+  font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+.primary-btn:hover:not(:disabled) { background: #226059; }
+.primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.primary-btn:focus-visible, .link-btn:focus-visible { outline: 3px solid #9fd3c7; outline-offset: 2px; }
+.btn-spinner ::ng-deep circle { stroke: #fff !important; }
+
+.alert-box {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: 6px;
+  font-size: 14px; line-height: 1.45; margin-bottom: 16px;
+}
+.alert-box mat-icon { flex: none; }
+.error-box { background: #f8d7da; border-left: 4px solid #d32f2f; color: #7a1f23; }
+.error-box mat-icon { color: #d32f2f; }
+.info-box { background: #e8f1fb; border-left: 4px solid #1565c0; color: #0d3c73; }
+.info-box mat-icon { color: #1565c0; }
+.success-box { background: #e8f5e9; border-left: 4px solid #2e7d32; color: #2e7d32; text-align: left; }
+
+.verify-section { text-align: center; }
+.big-icon { font-size: 48px; width: 48px; height: 48px; color: #3C9E90; margin-bottom: 6px; }
+.big-icon.ok { color: #2e7d32; }
+.code-field { width: 260px; display: block; margin: 0 auto 8px; }
+.code-input { text-align: center; font-size: 26px; letter-spacing: 8px; }
+
+.small-links { font-size: 13px; color: #888; margin: 16px 0 0; line-height: 1.6; }
+.muted { color: #aaa; }
+.link-btn {
+  background: none; border: none; padding: 0; color: #1d9e75; font: inherit; font-weight: 600;
+  cursor: pointer; text-decoration: underline;
+}
+
+.footer-link { text-align: center; margin: 20px 0 0; font-size: 14px; color: #999; }
+.footer-link a { color: #1d9e75; font-weight: 600; }
+
+@media (max-width: 520px) {
+  .reg-card { padding: 22px 18px 18px !important; }
+}

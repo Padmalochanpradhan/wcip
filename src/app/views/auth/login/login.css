@@ -298,3 +298,19 @@
   .brand-name    { font-size: 20px; }
   .signin-heading { font-size: 19px; }
 }
+
+/* ── Demo registration link ── */
+.demo-row {
+  text-align: center;
+  margin-top: 18px;
+  font-size: 14px;
+  color: #999;
+}
+
+.demo-link {
+  color: #1d9e75;
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+.demo-link:hover { color: #226059; }

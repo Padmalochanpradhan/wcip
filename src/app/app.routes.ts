@@ -25,6 +25,10 @@ import { authGuard } from './shared/guards/auth.guard';
 import { guestGuard } from './shared/guards/guest.guard';
 import { ChangePassword } from './views/change-password/change-password';
 import { AccessDenied } from './views/access-denied/access-denied';
+import { DemoRegister } from './views/auth/demo-register/demo-register';
+import { DemoHome } from './views/demo-home/demo-home';
+import { AdminDemoUsers } from './views/admin-demo-users/admin-demo-users';
+import { demoGuard } from './shared/guards/demo.guard';
 
 export const routes: Routes = [
   {
@@ -33,14 +37,17 @@ export const routes: Routes = [
     children: [
       { path: '', component: Login, pathMatch: 'full', canActivate: [guestGuard] },
       { path: 'login', component: Login, canActivate: [guestGuard] },
-      { path: 'change-password', component: ChangePassword },
+      { path: 'demo-register', component: DemoRegister, canActivate: [guestGuard] },
+      { path: 'change-password', component: ChangePassword, canActivate: [demoGuard] },
     ]
   },
   {
     path: '',
     component: SurveyLayout,
     canActivate: [authGuard],
+    canActivateChild: [demoGuard],
     children: [
+      { path: 'demo', component: DemoHome },
       { path: 'field-home', component: SurveyDashboard },
       { path: 'survey/:id', component: SurveyForm },
       { path: 'submissions', component: SubmissionsList },
@@ -52,7 +59,8 @@ export const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayout,
-    canActivate: [authGuard],
+    canActivate: [authGuard, demoGuard],
+    canActivateChild: [demoGuard],
     children: [
       {
         path: '',
@@ -72,6 +80,7 @@ export const routes: Routes = [
           { path: 'import', component: AdminImport },
           { path: 'brief', component: AdminBrief },
           { path: 'cm-brief', component: AdminCmBrief },
+          { path: 'demo-users', component: AdminDemoUsers },
           { path: 'access-denied', component: AccessDenied },
         ]
       },

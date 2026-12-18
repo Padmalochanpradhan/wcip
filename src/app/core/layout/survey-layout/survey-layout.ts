@@ -6,6 +6,8 @@ import { Subscription } from 'rxjs';
 import { SurveyService } from '../../../services/survey.service';
 import { UserDataService } from '../../../services/user-data-service';
 import { Survey } from '../../../models/survey.models';
+import { DemoService, TrialNotice } from '../../../services/demo.service';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-survey-layout',
@@ -19,6 +21,9 @@ export class SurveyLayout implements OnInit, OnDestroy {
   userName = '';
   submittedCount = 0;
   surveys: Survey[] = [];
+  isDemo = false;
+  homeRoute = '/field-home';
+  trialNotice: TrialNotice | null = null;
 
   private countSub!: Subscription;
 
@@ -36,15 +41,19 @@ export class SurveyLayout implements OnInit, OnDestroy {
   constructor(
     private readonly router: Router,
     private readonly userData: UserDataService,
-    private readonly surveyService: SurveyService
+    private readonly surveyService: SurveyService,
+    private readonly demo: DemoService,
+    private readonly auth: AuthService
   ) {}
 
   async ngOnInit() {
     const h = new Date().getHours();
     this.greeting = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
     const user = this.userData.getUser<any>();
-    console.log(user);
     this.userName = user?.name || user?.username || '';
+    this.isDemo = this.demo.isDemoUser();
+    this.homeRoute = this.demo.homeRoute();
+    this.trialNotice = this.demo.trialNotice();
 
     this.countSub = this.surveyService.todayCount$.subscribe(n => this.submittedCount = n);
 
@@ -77,8 +86,13 @@ export class SurveyLayout implements OnInit, OnDestroy {
     this.router.navigate(['/change-password'], { state: { returnTo: '/field-home' } });
   }
 
+  /** Trial alert on every demo page except /demo, which shows its own. */
+  get showTrialBanner(): boolean {
+    return this.isDemo && !!this.trialNotice && !this.router.url.startsWith('/demo');
+  }
+
   signOut() {
-    this.userData.clearUser();
+    this.auth.clearSession();
     this.router.navigate(['/login']);
   }
 }

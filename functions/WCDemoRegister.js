@@ -1,0 +1,327 @@
+/**
+ * Lambda: WCDemoRegister-dev / WCDemoRegister-prod   (PUBLIC route — no authorizer)
+ *
+ * Demo account self-registration with business-email verification.
+ *
+ * Actions (body.action):
+ *   register  { user_name, phone, email, company_name, company_address, password }
+ *             Validates input, rejects personal email domains (demo_settings
+ *             'blocked_email_domains'), enforces ONE demo account per company
+ *             (email domain), stores a pending demo_accounts row and calls
+ *             Cognito SignUp — Cognito emails a 6-digit verification code.
+ *   resend    { email }            re-sends the verification code
+ *   verify    { email, code }      Cognito ConfirmSignUp; on success activates:
+ *             creates the staff_roster login (role 'Demo User', is_demo = 1),
+ *             sets trial start/expiry from demo_settings 'trial_days', assigns
+ *             the demo survey, and clears the held password hash.
+ *
+ * The account stays inactive (no staff_roster row → authorizer and
+ * WCAuthentication both reject it) until verification succeeds.
+ * A pending registration older than demo_settings 'pending_expiry_hours'
+ * no longer blocks the company and is replaced by a new registration.
+ *
+ * Env:  COGNITO_CLIENT_ID, DB_SECRET_ID, COGNITO_SECRET_ID (optional; layer default = dev)
+ * Layer: wcip-common (getDbConnection, getCognitoConfig, corsHeaders, parseBody)
+ * IAM:  cognito-idp:AdminGetUser, AdminDeleteUser on the pool; secretsmanager:GetSecretValue
+ */
+
+const crypto = require('crypto');
+const {
+  CognitoIdentityProviderClient,
+  SignUpCommand,
+  ConfirmSignUpCommand,
+  ResendConfirmationCodeCommand,
+  AdminGetUserCommand,
+  AdminDeleteUserCommand,
+} = require('@aws-sdk/client-cognito-identity-provider');
+const { getDbConnection, getCognitoConfig, corsHeaders, parseBody } = require('wcip-common');
+
+const cognito = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION || 'us-east-1' });
+const CLIENT_ID = process.env.COGNITO_CLIENT_ID;
+
+const EMAIL_RE = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+const PASSWORD_RULES = [
+  [/.{8,}/, 'at least 8 characters'],
+  [/[A-Z]/, 'an uppercase letter'],
+  [/[a-z]/, 'a lowercase letter'],
+  [/[0-9]/, 'a number'],
+  [/[^A-Za-z0-9]/, 'a symbol'],
+];
+
+class HttpError extends Error {
+  constructor(statusCode, message, extra) { super(message); this.statusCode = statusCode; this.extra = extra; }
+}
+
+function respond(event, statusCode, payload) {
+  return { statusCode, headers: corsHeaders(event), body: JSON.stringify(payload) };
+}
+
+function secretHash(username, clientSecret) {
+  return crypto.createHmac('sha256', clientSecret).update(username + CLIENT_ID).digest('base64');
+}
+
+function hashPassword(password) {
+  return new Promise((resolve, reject) => {
+    const salt = crypto.randomBytes(16).toString('hex');
+    crypto.scrypt(password, salt, 64, (err, key) => (err ? reject(err) : resolve(`scrypt:${salt}:${key.toString('hex')}`)));
+  });
+}
+
+const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
+
+async function getSettings(db) {
+  const [rows] = await db.execute('SELECT setting_key, setting_value FROM demo_settings');
+  const s = Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
+  let blocked = [];
+  try { blocked = JSON.parse(s.blocked_email_domains || '[]'); } catch { blocked = []; }
+  return {
+    trialDays: Math.max(1, parseInt(s.trial_days, 10) || 30),
+    demoSurveyId: s.demo_survey_id ? Number(s.demo_survey_id) : null,
+    pendingHours: Math.max(1, parseInt(s.pending_expiry_hours, 10) || 24),
+    blocked: blocked.map((d) => String(d).toLowerCase().trim()).filter(Boolean),
+  };
+}
+
+function isBlockedDomain(domain, blocked) {
+  // Blocks exact matches and subdomains (mail.yahoo.com) of a listed domain.
+  return blocked.some((b) => domain === b || domain.endsWith(`.${b}`));
+}
+
+async function audit(db, demoId, email, action, details, ip) {
+  await db.execute(
+    `INSERT INTO demo_audit_log (demo_account_id, email, action, details, actor_type, ip_address)
+     VALUES (?, ?, ?, ?, 'user', ?)`,
+    [demoId, email, action, details ? String(details).slice(0, 1000) : null, ip || null]
+  );
+}
+
+async function cognitoUserStatus(poolId, email) {
+  try {
+    const u = await cognito.send(new AdminGetUserCommand({ UserPoolId: poolId, Username: email }));
+    return { status: u.UserStatus, sub: (u.UserAttributes || []).find((a) => a.Name === 'sub')?.Value };
+  } catch (err) {
+    if (err.name === 'UserNotFoundException') return null;
+    throw err;
+  }
+}
+
+// ---------------------------------------------------------------- register
+async function register(db, body, ip) {
+  const input = {
+    user_name: clean(body.user_name, 100),
+    phone: clean(body.phone, 30),
+    email: clean(body.email, 150).toLowerCase(),
+    company_name: clean(body.company_name, 200),
+    company_address: clean(body.company_address, 500),
+  };
+  const password = typeof body.password === 'string' ? body.password : '';
+
+  const errors = {};
+  if (input.user_name.length < 2) errors.user_name = 'Name is required.';
+  const digits = input.phone.replace(/\D/g, '');
+  if (!input.phone) errors.phone = 'Phone number is required.';
+  else if (!/^\+?[0-9\s\-().]+$/.test(input.phone) || digits.length < 7 || digits.length > 15) errors.phone = 'Enter a valid phone number.';
+  if (!input.email) errors.email = 'Business email is required.';
+  else if (!EMAIL_RE.test(input.email)) errors.email = 'Enter a valid email address.';
+  if (input.company_name.length < 2) errors.company_name = 'Company name is required.';
+  if (input.company_address.length < 5) errors.company_address = 'Company address is required.';
+  const missing = PASSWORD_RULES.filter(([re]) => !re.test(password)).map(([, m]) => m);
+  if (missing.length) errors.password = `Password needs ${missing.join(', ')}.`;
+  if (Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields.', { errors });
+
+  const settings = await getSettings(db);
+  const domain = input.email.split('@')[1];
+  if (isBlockedDomain(domain, settings.blocked)) {
+    throw new HttpError(400, 'Please use your business email address. Personal email providers are not accepted.', {
+      errors: { email: 'Personal email addresses (Gmail, Yahoo, Outlook, etc.) are not accepted.' },
+    });
+  }
+
+  const [[staff]] = await db.execute('SELECT id FROM staff_roster WHERE LOWER(email) = ? LIMIT 1', [input.email]);
+  if (staff) throw new HttpError(409, 'This email address already has an account. Please sign in instead.');
+
+  const { USER_POOL_ID: poolId, COGNITO_CLIENT_SECRET: clientSecret } = await getCognitoConfig();
+
+  // One demo account per company (email domain).
+  const [[existing]] = await db.execute(
+    `SELECT id, email, status, TIMESTAMPDIFF(HOUR, registered_at, NOW()) AS age_hours
+       FROM demo_accounts WHERE email_domain = ? LIMIT 1`,
+    [domain]
+  );
+  if (existing) {
+    const stalePending = existing.status === 'pending' && existing.age_hours >= settings.pendingHours;
+    if (!stalePending) {
+      if (existing.status === 'pending' && existing.email === input.email) {
+        await cognito.send(new ResendConfirmationCodeCommand({
+          ClientId: CLIENT_ID, Username: input.email, SecretHash: secretHash(input.email, clientSecret),
+        }));
+        await audit(db, existing.id, input.email, 'code_resent', 'Re-registered while pending; new code sent.', ip);
+        return { status: 'pending', email: input.email, message: 'This registration is waiting for email verification. We sent you a new code.' };
+      }
+      await audit(db, existing.id, input.email, 'duplicate_company_blocked', `Attempt from ${input.email} for domain ${domain}.`, ip);
+      throw new HttpError(409,
+        `A demo account has already been registered for your company. Please contact the registered person at ${existing.email} to access the demo account.`,
+        { registered_email: existing.email });
+    }
+    // Abandoned pending registration — free the company slot.
+    const old = await cognitoUserStatus(poolId, existing.email);
+    if (old && old.status === 'UNCONFIRMED') {
+      await cognito.send(new AdminDeleteUserCommand({ UserPoolId: poolId, Username: existing.email }));
+    }
+    await db.execute('DELETE FROM demo_accounts WHERE id = ? AND status = ?', [existing.id, 'pending']);
+    await audit(db, existing.id, existing.email, 'pending_replaced', `Unverified for ${existing.age_hours}h; replaced by ${input.email}.`, ip);
+  }
+
+  // A Cognito user can exist without a demo row (e.g. half-finished earlier attempt).
+  const prior = await cognitoUserStatus(poolId, input.email);
+  if (prior) {
+    if (prior.status !== 'UNCONFIRMED') throw new HttpError(409, 'This email address already has an account. Please sign in instead.');
+    await cognito.send(new AdminDeleteUserCommand({ UserPoolId: poolId, Username: input.email }));
+  }
+
+  const passwordHash = await hashPassword(password);
+  let demoId;
+  try {
+    const [res] = await db.execute(
+      `INSERT INTO demo_accounts (user_name, phone, email, email_domain, company_name, company_address, password_hash, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      [input.user_name, input.phone, input.email, domain, input.company_name, input.company_address, passwordHash]
+    );
+    demoId = res.insertId;
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') {
+      throw new HttpError(409, 'A demo account has already been registered for your company. Please contact your company’s registered demo user.');
+    }
+    throw err;
+  }
+
+  try {
+    await cognito.send(new SignUpCommand({
+      ClientId: CLIENT_ID,
+      SecretHash: secretHash(input.email, clientSecret),
+      Username: input.email,
+      Password: password,
+      UserAttributes: [
+        { Name: 'email', Value: input.email },
+        { Name: 'name', Value: input.user_name },
+      ],
+    }));
+  } catch (err) {
+    await db.execute('DELETE FROM demo_accounts WHERE id = ?', [demoId]);
+    if (err.name === 'InvalidPasswordException') throw new HttpError(400, err.message, { errors: { password: err.message } });
+    if (err.name === 'UsernameExistsException') throw new HttpError(409, 'This email address already has an account. Please sign in instead.');
+    throw err;
+  }
+
+  await audit(db, demoId, input.email, 'registered', `${input.company_name} (${domain})`, ip);
+  return { status: 'pending', email: input.email, message: 'We sent a 6-digit verification code to your email address.' };
+}
+
+// ---------------------------------------------------------------- resend
+async function resend(db, body, ip) {
+  const email = clean(body.email, 150).toLowerCase();
+  const [[row]] = await db.execute('SELECT id, status FROM demo_accounts WHERE email = ? LIMIT 1', [email]);
+  if (!row || row.status !== 'pending') throw new HttpError(404, 'No registration is waiting for verification for this email address.');
+  const { COGNITO_CLIENT_SECRET: clientSecret } = await getCognitoConfig();
+  try {
+    await cognito.send(new ResendConfirmationCodeCommand({ ClientId: CLIENT_ID, Username: email, SecretHash: secretHash(email, clientSecret) }));
+  } catch (err) {
+    if (err.name === 'LimitExceededException' || err.name === 'TooManyRequestsException') {
+      throw new HttpError(429, 'Too many code requests. Please wait a few minutes and try again.');
+    }
+    throw err;
+  }
+  await audit(db, row.id, email, 'code_resent', null, ip);
+  return { status: 'pending', message: 'A new verification code has been sent.' };
+}
+
+// ---------------------------------------------------------------- verify
+async function verify(db, body, ip) {
+  const email = clean(body.email, 150).toLowerCase();
+  const code = clean(body.code, 10);
+  if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code from your email.');
+
+  const [[row]] = await db.execute('SELECT * FROM demo_accounts WHERE email = ? LIMIT 1', [email]);
+  if (!row) throw new HttpError(404, 'No registration found for this email address.');
+  if (row.status !== 'pending') throw new HttpError(409, 'This email address is already verified. Please sign in.');
+
+  const { USER_POOL_ID: poolId, COGNITO_CLIENT_SECRET: clientSecret } = await getCognitoConfig();
+  // If Cognito already shows the user CONFIRMED (a real code was accepted but
+  // activation below failed, or an admin confirmed them), finish activation
+  // without asking for another code — only a valid code or an admin can
+  // confirm a Cognito user, so this is not a bypass.
+  const before = await cognitoUserStatus(poolId, email);
+  if (!before) throw new HttpError(404, 'This registration has expired. Please register again.');
+  if (before.status !== 'CONFIRMED') try {
+    await cognito.send(new ConfirmSignUpCommand({
+      ClientId: CLIENT_ID, Username: email, ConfirmationCode: code, SecretHash: secretHash(email, clientSecret),
+    }));
+  } catch (err) {
+    const alreadyConfirmed = err.name === 'NotAuthorizedException' && /CONFIRMED/i.test(err.message || '');
+    if (!alreadyConfirmed) {
+      await audit(db, row.id, email, 'verification_failed', err.name, ip);
+      if (err.name === 'CodeMismatchException') throw new HttpError(400, 'That code is not correct. Please check your email and try again.');
+      if (err.name === 'ExpiredCodeException') throw new HttpError(400, 'This code has expired. Please request a new code.');
+      if (err.name === 'LimitExceededException' || err.name === 'TooManyFailedAttemptsException') {
+        throw new HttpError(429, 'Too many attempts. Please wait a few minutes and try again.');
+      }
+      throw err;
+    }
+    // Cognito already confirmed (e.g. activation failed after a successful
+    // confirm) — safe to finish activation below.
+  }
+
+  const cog = await cognitoUserStatus(poolId, email);
+  const settings = await getSettings(db);
+  const [[role]] = await db.execute(`SELECT id FROM roles WHERE name = 'Demo User' LIMIT 1`);
+  if (!role) throw new Error("Role 'Demo User' is missing — run sql/add_demo_accounts.sql");
+
+  await db.beginTransaction();
+  try {
+    const [ins] = await db.execute(
+      `INSERT INTO staff_roster (role_id, cognito_username, name, email, password_hash, status, password_updated_on, is_demo)
+       VALUES (?, ?, ?, ?, ?, 0, NOW(), 1)`,
+      [role.id, cog?.sub || null, row.user_name, email, row.password_hash]
+    );
+    await db.execute(
+      `UPDATE demo_accounts
+          SET email_verified = 1, status = 'active', staff_roster_id = ?, demo_survey_id = ?,
+              verified_at = NOW(), activated_at = NOW(), trial_start = NOW(),
+              trial_expires_at = DATE_ADD(NOW(), INTERVAL ? DAY), password_hash = NULL
+        WHERE id = ? AND status = 'pending'`,
+      [ins.insertId, settings.demoSurveyId, settings.trialDays, row.id]
+    );
+    await db.commit();
+  } catch (err) {
+    await db.rollback();
+    throw err;
+  }
+
+  await audit(db, row.id, email, 'verified', null, ip);
+  await audit(db, row.id, email, 'activated', `Trial ${settings.trialDays} days; demo survey ${settings.demoSurveyId ?? 'not configured'}.`, ip);
+  const [[act]] = await db.execute('SELECT trial_expires_at FROM demo_accounts WHERE id = ?', [row.id]);
+  return { status: 'active', email, trial_expires_at: act.trial_expires_at, message: 'Your email is verified and your demo account is active.' };
+}
+
+exports.handler = async (event) => {
+  if (event.httpMethod === 'OPTIONS') return respond(event, 200, {});
+  const body = parseBody(event);
+  const ip = event?.requestContext?.identity?.sourceIp;
+
+  let db;
+  try {
+    db = await getDbConnection();
+    let result;
+    if (body.action === 'register') result = await register(db, body, ip);
+    else if (body.action === 'resend') result = await resend(db, body, ip);
+    else if (body.action === 'verify') result = await verify(db, body, ip);
+    else throw new HttpError(400, 'Unknown action.');
+    return respond(event, 200, result);
+  } catch (err) {
+    if (err instanceof HttpError) return respond(event, err.statusCode, { message: err.message, ...(err.extra || {}) });
+    console.error('WCDemoRegister error:', err);
+    return respond(event, 500, { message: 'Something went wrong. Please try again.' });
+  } finally {
+    if (db) await db.end();
+  }
+};

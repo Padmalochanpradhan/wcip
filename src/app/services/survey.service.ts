@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom, BehaviorSubject } from 'rxjs';
 import { AppEnvService } from './app-env.service';
 import { withTimeout } from '../utilities/with-timeout';
+import { DemoService } from './demo.service';
 import { Survey, SurveyDetail, Ward, Location, SubmissionPayload, SurveySubmission, AirtableRow, AirtableImportResult, CommunityBenchmarks, FieldPromptAnswer } from '../models/survey.models';
 
 @Injectable({ providedIn: 'root' })
@@ -15,7 +16,8 @@ export class SurveyService {
 
   constructor(
     private readonly http: HttpClient,
-    private readonly env: AppEnvService
+    private readonly env: AppEnvService,
+    private readonly demo: DemoService
   ) {}
 
   private url(name: string): string {
@@ -23,6 +25,8 @@ export class SurveyService {
   }
 
   async getSurveys(): Promise<Survey[]> {
+    // Demo accounts only ever see their assigned demo survey (WCDemoPortal).
+    if (this.demo.isDemoUser()) return this.demo.getSurveys();
     const res = await firstValueFrom(
       this.http.post<any>(this.url('WCgetSurveys'), '{}', { headers: this.headers }).pipe(withTimeout(30000))
     );
@@ -32,6 +36,7 @@ export class SurveyService {
   }
 
   async getSurveyDetail(id: number): Promise<SurveyDetail> {
+    if (this.demo.isDemoUser()) return this.demo.getSurveyDetail(id);
     const res = await firstValueFrom(
       this.http.post<any>(this.url('WCgetSurveyDetail'), JSON.stringify({ id }), { headers: this.headers }).pipe(withTimeout(30000))
     );
@@ -76,6 +81,7 @@ export class SurveyService {
   }
 
   async getTodayCount(userId: number): Promise<number> {
+    if (this.demo.isDemoUser()) return this._todayCount$.value; // staff-only counter
     const res = await firstValueFrom(
       this.http.post<any>(this.url('WCgetTodayCount'), JSON.stringify({ user_id: userId }), { headers: this.headers }).pipe(withTimeout(30000))
     );

@@ -1,0 +1,53 @@
+<div class="dh-page">
+
+  @if (isLoading && !info) {
+    <div class="dh-loader"><mat-progress-spinner diameter="36" mode="indeterminate"></mat-progress-spinner></div>
+  }
+
+  @if (loadError) {
+    <div class="dh-error" role="alert"><mat-icon>error_outline</mat-icon> {{ loadError }}</div>
+  }
+
+  @if (info) {
+    <section class="dh-hero">
+      <span class="dh-pill"><mat-icon>science</mat-icon> Demo account</span>
+      <h1 class="dh-title">Welcome{{ info.user_name ? ', ' + info.user_name : '' }}</h1>
+      @if (info.company_name) { <p class="dh-company">{{ info.company_name }}</p> }
+    </section>
+
+    @if (notice) {
+      <div class="dh-notice" [class]="'dh-notice dh-' + notice.level" role="status">
+        <mat-icon>{{ notice.level === 'info' ? 'event_available' : notice.level === 'expired' ? 'block' : 'schedule' }}</mat-icon>
+        <span>{{ notice.text }}</span>
+      </div>
+    }
+
+    <section class="dh-card dh-survey">
+      <div class="dh-card-head">
+        <mat-icon class="dh-card-icon">assignment</mat-icon>
+        <div>
+          <div class="dh-label">Your demo survey</div>
+          <h2 class="dh-survey-title">{{ info.demo_survey_title || 'Not set up yet' }}</h2>
+        </div>
+      </div>
+      @if (info.demo_survey_id) {
+        <p class="dh-text">Capture a field observation exactly as WellCentricPulse field staff do — including the AI summary, sentiment and themes.</p>
+        <button class="dh-start" (click)="startSurvey()">
+          <mat-icon>play_arrow</mat-icon> Start the demo survey
+        </button>
+      } @else {
+        <p class="dh-text">The demo survey hasn't been configured yet. Please contact the administrator.</p>
+      }
+    </section>
+
+    <section class="dh-card">
+      <div class="dh-label">Trial period</div>
+      <dl class="dh-trial">
+        <div><dt>Started</dt><dd>{{ fmt(info.trial_start) }}</dd></div>
+        <div><dt>Expires</dt><dd>{{ fmt(info.trial_expires_at) }}</dd></div>
+        <div><dt>Days remaining</dt><dd>{{ info.days_remaining ?? '—' }}</dd></div>
+      </dl>
+      <p class="dh-fine">Demo accounts can access the demo survey only. To continue after the trial or get full access, contact the administrator.</p>
+    </section>
+  }
+</div>

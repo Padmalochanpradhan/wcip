@@ -1,0 +1,195 @@
+<div class="dm-page">
+
+  <div class="dm-header">
+    <div>
+      <button class="dm-back" (click)="goBack()">← Back</button>
+      <h1 class="dm-title">Demo Users</h1>
+      <p class="dm-sub">{{ filtered.length }} of {{ accounts.length }} demo account{{ accounts.length !== 1 ? 's' : '' }} · one per company</p>
+    </div>
+    <div class="dm-header-right">
+      <div class="dm-search-wrap">
+        <mat-icon class="dm-search-icon">search</mat-icon>
+        <input class="dm-search" type="search" placeholder="Search name, email, company, phone…" [(ngModel)]="search" aria-label="Search demo users" />
+      </div>
+      <button class="dm-btn-secondary" (click)="toggleSettings()" [attr.aria-expanded]="showSettings">
+        <mat-icon>tune</mat-icon> Demo settings
+      </button>
+      <button class="dm-icon-btn" (click)="load()" title="Refresh" aria-label="Refresh"><mat-icon>refresh</mat-icon></button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  @if (showSettings) {
+    <section class="dm-card dm-settings" aria-label="Demo settings">
+      <h2 class="dm-card-title">Demo settings <span class="dm-muted">— apply to new registrations</span></h2>
+      @if (settingsLoading) { <div class="dm-loader-sm"><mat-progress-spinner diameter="24" mode="indeterminate"></mat-progress-spinner></div> }
+      @else {
+        <div class="dm-settings-grid">
+          <label class="dm-field">
+            <span>Trial period (days)</span>
+            <input type="number" min="1" max="365" [(ngModel)]="settings.trial_days" />
+          </label>
+          <label class="dm-field">
+            <span>Demo survey</span>
+            <select [(ngModel)]="settings.demo_survey_id">
+              <option [ngValue]="null">— Not set —</option>
+              @for (s of settings.surveys; track s.id) { <option [ngValue]="s.id">{{ surveyLabel(s) }}</option> }
+            </select>
+            <small>Tip: keep the demo survey as <b>Draft</b> in Manage Surveys so field staff don't see it.</small>
+          </label>
+          <label class="dm-field dm-field-wide">
+            <span>Blocked personal email domains <span class="dm-muted">(one per line)</span></span>
+            <textarea rows="6" [(ngModel)]="settings.blocked" spellcheck="false"></textarea>
+          </label>
+        </div>
+        @if (settingsError) { <div class="dm-error"><mat-icon>error_outline</mat-icon> {{ settingsError }}</div> }
+        <div class="dm-row-end">
+          <button class="dm-btn-secondary" (click)="showSettings = false">Cancel</button>
+          <button class="dm-btn-primary" (click)="saveSettings()">Save settings</button>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Status filter -->
+  <div class="dm-chips" role="tablist" aria-label="Filter by status">
+    @for (f of filters; track f) {
+      <button role="tab" class="dm-chip" [class.dm-chip-on]="filter === f" [attr.aria-selected]="filter === f" (click)="filter = f">
+        {{ f === 'all' ? 'All' : statusLabel(f) }} <span class="dm-chip-n">{{ count(f) }}</span>
+      </button>
+    }
+  </div>
+
+  @if (isLoading && !accounts.length) {
+    <div class="dm-loader"><mat-progress-spinner diameter="36" mode="indeterminate"></mat-progress-spinner></div>
+  }
+  @if (loadError) {
+    <div class="dm-error"><mat-icon>error_outline</mat-icon> {{ loadError }}</div>
+  }
+
+  @if (!loadError && (!isLoading || accounts.length)) {
+    <div class="dm-table-wrap">
+      <table class="dm-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Company</th>
+            <th>Phone</th>
+            <th>Email verified</th>
+            <th>Status</th>
+            <th>Demo flag</th>
+            <th>Registered</th>
+            <th>Activated</th>
+            <th>Trial start</th>
+            <th>Trial expiry</th>
+            <th class="dm-num">Days left</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (filtered.length === 0) {
+            <tr><td colspan="11" class="dm-empty">{{ accounts.length ? 'No demo accounts match.' : 'No demo accounts have registered yet.' }}</td></tr>
+          }
+          @for (a of filtered; track a.id) {
+            <tr class="dm-row" [class.dm-row-on]="selected?.id === a.id" (click)="open(a)" tabindex="0" (keydown.enter)="open(a)">
+              <td><div class="dm-name">{{ a.user_name }}</div><div class="dm-email">{{ a.email }}</div></td>
+              <td><div>{{ a.company_name }}</div><div class="dm-addr">{{ a.company_address }}</div></td>
+              <td class="dm-nowrap">{{ a.phone }}</td>
+              <td>
+                @if (a.email_verified) { <span class="dm-yes"><mat-icon>check_circle</mat-icon> Yes</span> }
+                @else { <span class="dm-no">No</span> }
+              </td>
+              <td><span class="dm-status dm-s-{{ a.status }}">{{ statusLabel(a.status) }}</span></td>
+              <td>{{ a.demo_user_flag ? 'Demo user' : '—' }}</td>
+              <td class="dm-nowrap">{{ fmt(a.registered_at) }}</td>
+              <td class="dm-nowrap">{{ fmt(a.activated_at) }}</td>
+              <td class="dm-nowrap">{{ fmt(a.trial_start) }}</td>
+              <td class="dm-nowrap">{{ fmt(a.trial_expires_at) }}</td>
+              <td class="dm-num">{{ a.remaining_days ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Detail panel -->
+  @if (selected) {
+    <section class="dm-card dm-detail" aria-label="Demo account details">
+      <div class="dm-detail-head">
+        <div>
+          <h2 class="dm-card-title">{{ selected.user_name }} <span class="dm-status dm-s-{{ selected.status }}">{{ statusLabel(selected.status) }}</span></h2>
+          <div class="dm-muted">{{ selected.email }} · {{ selected.phone }}</div>
+        </div>
+        <button class="dm-icon-btn" (click)="close()" aria-label="Close details"><mat-icon>close</mat-icon></button>
+      </div>
+
+      <div class="dm-detail-grid">
+        <dl class="dm-dl">
+          <div><dt>Company</dt><dd>{{ selected.company_name }}</dd></div>
+          <div><dt>Address</dt><dd>{{ selected.company_address }}</dd></div>
+          <div><dt>Demo survey</dt><dd>{{ selected.demo_survey_title || (selected.demo_survey_id ? '#' + selected.demo_survey_id : 'Not assigned') }}</dd></div>
+          <div><dt>Registered</dt><dd>{{ fmt(selected.registered_at, true) }}</dd></div>
+          <div><dt>Verified</dt><dd>{{ fmt(selected.verified_at, true) }}</dd></div>
+          <div><dt>Trial</dt><dd>{{ fmt(selected.trial_start) }} → {{ fmt(selected.trial_expires_at) }} ({{ selected.remaining_days ?? '—' }} days left)</dd></div>
+        </dl>
+
+        <div class="dm-actions">
+          @if (selected.status === 'pending') {
+            <p class="dm-muted">Waiting for the user to verify their email. Nothing to manage yet.</p>
+          } @else {
+            <label class="dm-field dm-inline">
+              <span>{{ selected.status === 'active' ? 'Extend trial by (days)' : 'Extend by (days)' }}</span>
+              <input type="number" min="1" max="365" [(ngModel)]="extendDays" />
+            </label>
+            @if (selected.status === 'active') {
+              <button class="dm-btn-primary" [disabled]="busy || !validDays()" (click)="extend()"><mat-icon>update</mat-icon> Extend trial</button>
+              @if (!confirmDeactivate) {
+                <button class="dm-btn-danger-outline" [disabled]="busy" (click)="confirmDeactivate = true"><mat-icon>block</mat-icon> Deactivate</button>
+              } @else {
+                <div class="dm-confirm">
+                  <span>Deactivate and sign this user out?</span>
+                  <button class="dm-btn-danger" [disabled]="busy" (click)="deactivate()">Yes, deactivate</button>
+                  <button class="dm-btn-secondary" (click)="confirmDeactivate = false">Cancel</button>
+                </div>
+              }
+            }
+            @if (selected.status === 'expired') {
+              <button class="dm-btn-primary" [disabled]="busy || !validDays()" (click)="extend()"><mat-icon>update</mat-icon> Extend &amp; reactivate</button>
+              @if (!confirmDeactivate) {
+                <button class="dm-btn-danger-outline" [disabled]="busy" (click)="confirmDeactivate = true"><mat-icon>block</mat-icon> Deactivate</button>
+              } @else {
+                <div class="dm-confirm">
+                  <span>Deactivate this account?</span>
+                  <button class="dm-btn-danger" [disabled]="busy" (click)="deactivate()">Yes, deactivate</button>
+                  <button class="dm-btn-secondary" (click)="confirmDeactivate = false">Cancel</button>
+                </div>
+              }
+            }
+            @if (selected.status === 'disabled') {
+              <button class="dm-btn-primary" [disabled]="busy || (isPast(selected.trial_expires_at) && !validDays())" (click)="activate()">
+                <mat-icon>check_circle</mat-icon> Activate{{ isPast(selected.trial_expires_at) ? ' & extend' : '' }}
+              </button>
+              @if (!isPast(selected.trial_expires_at)) { <small class="dm-muted">The extension field is used only if the trial has already ended.</small> }
+            }
+          }
+        </div>
+      </div>
+
+      <h3 class="dm-h3">Registration &amp; activity history</h3>
+      @if (detailLoading) { <div class="dm-loader-sm"><mat-progress-spinner diameter="24" mode="indeterminate"></mat-progress-spinner></div> }
+      @else if (!history.length) { <p class="dm-muted">No history recorded.</p> }
+      @else {
+        <ol class="dm-history">
+          @for (h of history; track h.id) {
+            <li>
+              <span class="dm-h-time">{{ fmt(h.created_at, true) }}</span>
+              <span class="dm-h-action">{{ actionLabel(h.action) }}</span>
+              <span class="dm-h-by">{{ h.actor_type === 'admin' ? 'by ' + (h.actor_name || 'admin') : h.actor_type === 'system' ? 'system' : 'user' }}</span>
+              @if (h.details) { <span class="dm-h-details">{{ h.details }}</span> }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+</div>

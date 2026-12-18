@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SurveyService } from '../../services/survey.service';
 import { UserDataService } from '../../services/user-data-service';
+import { DemoService } from '../../services/demo.service';
 import { ConfigService } from '../../services/api.service';
 import { SurveyDetail, SurveyQuestion, Ward } from '../../models/survey.models';
 import { FLAGGING_ENABLED } from '../../config/feature-flags';
@@ -77,7 +78,8 @@ export class SurveyForm implements OnInit, OnDestroy {
     private readonly router: Router,
     private readonly surveyService: SurveyService,
     private readonly userData: UserDataService,
-    private readonly apiService: ConfigService
+    private readonly apiService: ConfigService,
+    private readonly demo: DemoService
   ) {}
 
   ngOnInit() {
@@ -116,7 +118,7 @@ export class SurveyForm implements OnInit, OnDestroy {
       if (this.survey?.status !== 'active') {
         this.survey = null;
         this.isLoading = false;
-        this.router.navigate(['/field-home']);
+        this.router.navigate([this.demo.homeRoute()]);
         return;
       }
 
@@ -419,6 +421,35 @@ export class SurveyForm implements OnInit, OnDestroy {
         aiAnalysis.trust_signal = this.aiTrustSignal;
       }
 
+      // Demo accounts: one scoped call — the server pins the survey and user and
+      // validates every question/option against the demo survey.
+      if (this.demo.isDemoUser()) {
+        await this.demo.submit({
+          submission: {
+            ward_id:             this.selectedWardId,
+            location_text:       this.locationText,
+            status:              (FLAGGING_ENABLED && isUrgent) ? 'flagged' : 'submitted',
+            ai_analysis:         aiAnalysis,
+            ai_sentiment:        aiAnalysis.sentiment,
+            ai_sentiment_note:   this.aiSentimentNote || undefined,
+            ai_summary:          this.aiSummary || undefined,
+            ai_summary_original: aiAnalysis.summary_ai_original,
+          },
+          answers: answerRows.map(r => ({
+            question_id: r.questionId,
+            label:       r.label,
+            type:        r.type,
+            answer_text: r.answerText,
+            options:     r.selectedOptions,
+          })),
+          themes: this.aiThemes,
+        });
+        this.showAiResult  = false;
+        this.submitSuccess = true;
+        setTimeout(() => this.router.navigate([this.demo.homeRoute()]), 1500);
+        return;
+      }
+
       const insertRes = await this.apiService.insert<any, any>({
         table_name: 'survey_submissions',
         insertDataArray: [{
@@ -500,7 +531,7 @@ export class SurveyForm implements OnInit, OnDestroy {
       this.surveyService.incrementTodayCount();
       this.showAiResult  = false;
       this.submitSuccess = true;
-      setTimeout(() => this.router.navigate(['/field-home']), 1500);
+      setTimeout(() => this.router.navigate([this.demo.homeRoute()]), 1500);
     } catch (err: any) {
       this.submitError = err?.message || 'Submission failed. Please try again.';
     } finally {
@@ -545,6 +576,6 @@ export class SurveyForm implements OnInit, OnDestroy {
   }
 
   goBack() {
-    this.router.navigate(['/field-home']);
+    this.router.navigate([this.demo.homeRoute()]);
   }
 }

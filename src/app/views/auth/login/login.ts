@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from "@angular/material/card";
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,6 +22,7 @@ import { QRCodeComponent   } from 'angularx-qrcode';
 
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef } from '@angular/core';
+import { DemoService } from '../../../services/demo.service';
 
 @Component({
   selector: 'app-login',
@@ -35,7 +36,8 @@ import { ChangeDetectorRef } from '@angular/core';
     MatProgressSpinnerModule,
     MatIconModule,
     CommonModule,
-    QRCodeComponent
+    QRCodeComponent,
+    RouterLink
   ],
   templateUrl: './login.html',
   styleUrl: './login.css',
@@ -66,12 +68,15 @@ export class Login implements OnInit, OnDestroy {
     
    
     private readonly apiService: ConfigService,
+    private readonly demoService: DemoService,
     private readonly dialog: MatDialog) { }
 
   ngOnInit() {
     this.titleService.setTitle('WellCentricPulse : LOGIN');
     this.errorMessage = window.history.state?.message || '';
     this.successMessage = window.history.state?.successMessage || '';
+    // Coming from demo registration: prefill the verified email.
+    if (window.history.state?.email) this.username = window.history.state.email;
   }
 
   ngOnDestroy(): void {}
@@ -229,6 +234,17 @@ async setupQrCode() {
         const user = data[0];
         user.pageAccess = result.pageAccess;
         this.userData.setUser(user);
+
+        // Demo accounts: load trial + assigned survey; they skip the staff
+        // password-expiry prompts (their access is bounded by the trial).
+        const demo = await this.demoService.me('login');
+        if (demo?.is_demo) {
+          user.is_demo = 1;
+          user.demo = demo;
+          this.userData.setUser(user);
+          this.completeLogin(user);
+          return;
+        }
         // 🔒 Password expired (STRICT)
         if (user.is_password_expired === 1) {
           this.isLoading = false;
@@ -252,7 +268,8 @@ async setupQrCode() {
       }
     }
     catch (err: any) {
-      this.errorMessage = err.message || "Login failed";
+      // API errors carry the server's reason (e.g. demo trial expired) in err.error.message.
+      this.errorMessage = err?.error?.message || err?.message || "Login failed";
     }
     finally {
       this.isLoading = false;
@@ -313,8 +330,10 @@ async setupQrCode() {
     this.userData.setUser(user);
     this.userId = user.ID;
     this.idleService.startWatching();
-    this.addloginHistory();
-    const homeRoute = user.role_id === 2 ? '/admin' : '/field-home';
+    // Demo logins are recorded in demo_audit_log (WCDemoPortal 'me'); the staff
+    // SYSTEM_LOG insert isn't available to demo accounts.
+    if (!user.is_demo) this.addloginHistory();
+    const homeRoute = this.demoService.homeRoute();
     if (opts?.thenChangePassword) {
       this.router.navigate(['/change-password'], { state: { fromLogin: true, returnTo: homeRoute } });
     } else {

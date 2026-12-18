@@ -82,6 +82,18 @@
                 }
               ],
               "outputHashing": "all"
+            },
+            "dev-local": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.dev.ts"
+                }
+              ],
+              "assets": [
+                { "glob": "**/*", "input": "src/assets", "output": "assets", "ignore": ["environment.json"] },
+                { "glob": "environment.json", "input": "src/environments/dev", "output": "assets" }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -94,6 +106,9 @@
             },
             "development": {
               "buildTarget": "wcip-angular:build:development"
+            },
+            "dev": {
+              "buildTarget": "wcip-angular:build:development,dev-local"
             }
           },
           "defaultConfiguration": "development"
