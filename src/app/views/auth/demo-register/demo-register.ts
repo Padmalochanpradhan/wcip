@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { DemoApiError, DemoService } from '../../../services/demo.service';
+import { emailError, formatUsPhone, normalizeEmail, usPhoneDigits, usPhoneError } from '../../../utilities/contact-format';
 
 type Step = 'form' | 'verify' | 'done';
 
@@ -20,7 +21,6 @@ const PASSWORD_RULES: { re: RegExp; label: string }[] = [
   { re: /[0-9]/, label: 'A number' },
   { re: /[^A-Za-z0-9]/, label: 'A symbol' },
 ];
-const EMAIL_RE = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 const RESEND_COOLDOWN_S = 60;
 
 @Component({
@@ -73,18 +73,43 @@ export class DemoRegister implements OnInit, OnDestroy {
     const f = this.form;
     const e: Record<string, string> = {};
     if (f.user_name.trim().length < 2) e['user_name'] = 'Name is required.';
-    const digits = f.phone.replace(/\D/g, '');
-    if (!f.phone.trim()) e['phone'] = 'Phone number is required.';
-    else if (!/^\+?[0-9\s\-().]+$/.test(f.phone.trim()) || digits.length < 7 || digits.length > 15) e['phone'] = 'Enter a valid phone number.';
+    const phoneErr = usPhoneError(f.phone);
+    if (phoneErr) e['phone'] = phoneErr;
     const email = f.email.trim();
-    if (!email) e['email'] = 'Business email is required.';
-    else if (!EMAIL_RE.test(email)) e['email'] = 'Enter a valid email address.';
+    const emailErr = email ? emailError(email) : 'Business email is required.';
+    if (emailErr) e['email'] = emailErr;
     else if (this.demo.isPersonalEmail(email)) e['email'] = 'Personal email addresses (Gmail, Yahoo, Outlook, etc.) are not accepted. Please use your business email.';
     if (f.company_name.trim().length < 2) e['company_name'] = 'Company name is required.';
     if (f.company_address.trim().length < 5) e['company_address'] = 'Company address is required.';
     if (PASSWORD_RULES.some((r) => !r.re.test(f.password))) e['password'] = 'Password does not meet all the requirements below.';
     if (f.confirm !== f.password) e['confirm'] = 'Passwords do not match.';
     return e;
+  }
+
+  /** Formats the phone as the user types — (202) 555-0143 — keeping the caret after the same digit. */
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const raw = input.value;
+    const caret = input.selectionStart ?? raw.length;
+    // Digits before the caret, ignoring a leading country code "1" the formatter drops.
+    let digitsBefore = raw.slice(0, caret).replace(/\D/g, '').length;
+    if (raw.replace(/\D/g, '').startsWith('1') && digitsBefore > 0) digitsBefore--;
+    const formatted = formatUsPhone(raw);
+    this.form.phone = formatted;
+    input.value = formatted;
+    let pos = 0;
+    for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos++) {
+      if (/\d/.test(formatted[pos])) seen++;
+    }
+    if (digitsBefore === 0) pos = formatted.startsWith('(') ? 1 : 0;
+    input.setSelectionRange(pos, pos);
+    // Clear a stale error as soon as the number becomes valid.
+    if (this.fieldErrors['phone'] && !usPhoneError(formatted)) this.onBlur('phone');
+  }
+
+  onEmailBlur(): void {
+    this.form.email = normalizeEmail(this.form.email);
+    this.onBlur('email');
   }
 
   onBlur(field: string): void {
@@ -107,7 +132,11 @@ export class DemoRegister implements OnInit, OnDestroy {
     this.isLoading = true;
     try {
       const { confirm, ...payload } = this.form;
-      const res = await this.demo.register({ ...payload, email: payload.email.trim().toLowerCase() });
+      const res = await this.demo.register({
+        ...payload,
+        email: normalizeEmail(payload.email),
+        phone: `+1 ${formatUsPhone(usPhoneDigits(payload.phone))}`,
+      });
       this.form.email = res.email;
       this.successMessage = res.message;
       this.goToVerify();

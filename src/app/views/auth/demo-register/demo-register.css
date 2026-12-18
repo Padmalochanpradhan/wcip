@@ -48,6 +48,7 @@
 .full-width ::ng-deep .mat-mdc-form-field-hint-wrapper,
 .full-width ::ng-deep .mat-mdc-form-field-error-wrapper { position: static !important; top: 0 !important; padding: 0 4px; }
 textarea { resize: vertical; }
+.phone-prefix { color: #555; }
 .full-width ::ng-deep .mat-mdc-form-field-hint { font-family: inherit; font-size: 12.5px; color: #888; }
 .full-width ::ng-deep .mat-mdc-form-field-hint.field-error { color: #c62828; }
 

@@ -39,7 +39,47 @@ const { getDbConnection, getCognitoConfig, corsHeaders, parseBody } = require('w
 const cognito = new CognitoIdentityProviderClient({ region: process.env.AWS_REGION || 'us-east-1' });
 const CLIENT_ID = process.env.COGNITO_CLIENT_ID;
 
-const EMAIL_RE = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+// ---- Contact rules — same as src/app/utilities/contact-format.ts; keep in step.
+// US phone: 10 national digits (a leading country code 1 is dropped); NANP area code
+// and exchange start with 2–9, area code not N11. Stored as "+1 (202) 555-0143".
+function usPhoneDigits(input) {
+  let d = String(input || '').replace(/\D/g, '');
+  if (d.startsWith('1')) d = d.slice(1);
+  return d;
+}
+function usPhoneError(input) {
+  const d = usPhoneDigits(input);
+  if (!d) return 'Phone number is required.';
+  if (d.length !== 10) return 'Enter a 10-digit US phone number, e.g. (202) 555-0143.';
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d) || /^\d11/.test(d)) return 'Enter a valid US phone number. The area code and the next 3 digits can\'t start with 0 or 1.';
+  return '';
+}
+const formatUsPhone = (d) => `+1 (${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+
+// Email: practical RFC 5321/5322 rules.
+const LOCAL_ATEXT = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$/;
+const DOMAIN_LABEL = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const TLD = /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})$/;
+const EMAIL_MAX = 150; // demo_accounts.email / staff_roster.email column size
+function emailError(email) {
+  if (!email) return 'Business email is required.';
+  if (/\s/.test(email)) return 'Email address cannot contain spaces.';
+  if (email.length > EMAIL_MAX) return `Email address is too long (max ${EMAIL_MAX} characters).`;
+  const at = email.split('@');
+  if (at.length !== 2) return 'Enter a valid email address, e.g. name@company.com.';
+  const [local, domain] = at;
+  if (!local || local.length > 64) return 'Enter a valid email address, e.g. name@company.com.';
+  if (local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+    return 'The part before "@" cannot start or end with a dot, or contain two dots in a row.';
+  }
+  if (!local.split('.').every((p) => LOCAL_ATEXT.test(p))) return 'The part before "@" contains characters that aren\'t allowed.';
+  const labels = domain.split('.');
+  if (domain.length > 253 || labels.length < 2 || !labels.every((l) => DOMAIN_LABEL.test(l)) || !TLD.test(labels[labels.length - 1])) {
+    return 'Enter a valid email domain, e.g. name@company.com.';
+  }
+  return '';
+}
+
 const PASSWORD_RULES = [
   [/.{8,}/, 'at least 8 characters'],
   [/[A-Z]/, 'an uppercase letter'],
@@ -109,8 +149,8 @@ async function cognitoUserStatus(poolId, email) {
 async function register(db, body, ip) {
   const input = {
     user_name: clean(body.user_name, 100),
-    phone: clean(body.phone, 30),
-    email: clean(body.email, 150).toLowerCase(),
+    phone: clean(body.phone, 40),
+    email: typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 300) : '',
     company_name: clean(body.company_name, 200),
     company_address: clean(body.company_address, 500),
   };
@@ -118,11 +158,11 @@ async function register(db, body, ip) {
 
   const errors = {};
   if (input.user_name.length < 2) errors.user_name = 'Name is required.';
-  const digits = input.phone.replace(/\D/g, '');
-  if (!input.phone) errors.phone = 'Phone number is required.';
-  else if (!/^\+?[0-9\s\-().]+$/.test(input.phone) || digits.length < 7 || digits.length > 15) errors.phone = 'Enter a valid phone number.';
-  if (!input.email) errors.email = 'Business email is required.';
-  else if (!EMAIL_RE.test(input.email)) errors.email = 'Enter a valid email address.';
+  const phoneErr = usPhoneError(input.phone);
+  if (phoneErr) errors.phone = phoneErr;
+  else input.phone = formatUsPhone(usPhoneDigits(input.phone));
+  const emailErr = emailError(input.email);
+  if (emailErr) errors.email = emailErr;
   if (input.company_name.length < 2) errors.company_name = 'Company name is required.';
   if (input.company_address.length < 5) errors.company_address = 'Company address is required.';
   const missing = PASSWORD_RULES.filter(([re]) => !re.test(password)).map(([, m]) => m);
