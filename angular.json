@@ -53,6 +53,35 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "dev": {
+              "baseHref": "/dev-wcip/",
+              "outputPath": "dist/wcip-angular-dev",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.dev.ts"
+                }
+              ],
+              "assets": [
+                { "glob": "**/*", "input": "src/assets", "output": "assets", "ignore": ["environment.json"] },
+                { "glob": "environment.json", "input": "src/environments/dev", "output": "assets" },
+                { "glob": "web.config", "input": "src/environments/dev", "output": "/" },
+                { "glob": ".htaccess", "input": "src/", "output": "/" }
+              ],
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "2MB",
+                  "maximumError": "4MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "12kB",
+                  "maximumError": "20kB"
+                }
+              ],
+              "outputHashing": "all"
             }
           },
           "defaultConfiguration": "production"
