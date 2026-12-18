@@ -1,0 +1,103 @@
+# Builds the Angular app with the `dev` configuration and deploys it to the dev
+# site (http://34.198.110.26/dev-wcip/) on every push to the dev branch.
+#
+# Never touches production (https://wellcentricpulse.com/):
+#  - AWS access is the WCIP-GitHub-DevDeploy role, which only this repo's dev
+#    branch can assume (GitHub OIDC; no AWS keys stored in GitHub).
+#  - That role can only upload under s3://…/dev-wcip/ and run the fixed SSM
+#    document WCIP-DeployDevFrontend (scripts/deploy/), which writes only to
+#    C:\inetpub\wwwroot\dev-wcip, refuses non-/dev-wcip/ builds, keeps a backup,
+#    smoke-tests and rolls back on failure.
+# Lambdas (functions/) and SQL (sql/) are not deployed by this workflow.
+name: Deploy dev frontend
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'angular.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - '.github/workflows/deploy-dev.yml'
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # GitHub OIDC -> AWS role
+  contents: read
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  AWS_ROLE_ARN: arn:aws:iam::255490224238:role/WCIP-GitHub-DevDeploy
+  BUCKET: wcip-deploy-artifacts-255490224238
+  INSTANCE_ID: i-047a68b4dc408fd40
+  SSM_DOCUMENT: WCIP-DeployDevFrontend
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (dev configuration)
+        run: npx ng build --configuration dev
+
+      - name: Check build output
+        run: |
+          OUT=dist/wcip-angular-dev/browser
+          grep -q '<base href="/dev-wcip/">' "$OUT/index.html" || { echo "::error::Build is not a /dev-wcip/ build"; exit 1; }
+          grep -q '"envType": *"dev"' "$OUT/assets/environment.json" || { echo "::error::environment.json is not dev"; exit 1; }
+          test -f "$OUT/web.config" || { echo "::error::web.config missing"; exit 1; }
+
+      - name: Package
+        run: |
+          echo "KEY=dev-wcip/dev-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::8}.zip" >> "$GITHUB_ENV"
+          cd dist/wcip-angular-dev/browser && zip -qr "$GITHUB_WORKSPACE/build.zip" .
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload build
+        run: aws s3 cp build.zip "s3://$BUCKET/$KEY" --only-show-errors
+
+      - name: Deploy to dev server (SSM)
+        run: |
+          URL=$(aws s3 presign "s3://$BUCKET/$KEY" --expires-in 900)
+          PARAMS=$(jq -n --arg u "$URL" '{PackageUrl: [$u]}')
+          CID=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name "$SSM_DOCUMENT" \
+                  --parameters "$PARAMS" --comment "GitHub ${GITHUB_SHA::8}" \
+                  --query Command.CommandId --output text)
+          echo "SSM command: $CID"
+          for i in $(seq 1 60); do
+            sleep 5
+            STATUS=$(aws ssm get-command-invocation --command-id "$CID" --instance-id "$INSTANCE_ID" \
+                       --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut|Cancelling) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$CID" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text || true
+          echo "Status: $STATUS"
+          [ "$STATUS" = "Success" ] || { echo "::error::Deploy failed ($STATUS) - see output above"; exit 1; }
+
+      - name: Check dev site
+        run: |
+          curl -fsS http://34.198.110.26/dev-wcip/ | grep -q '<base href="/dev-wcip/">'
+          echo "Dev site is up: http://34.198.110.26/dev-wcip/"

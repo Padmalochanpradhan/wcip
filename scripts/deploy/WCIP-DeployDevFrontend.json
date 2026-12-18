@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "2.2",
+  "description": "WCIP: deploy a /dev-wcip/ frontend build from S3 to C:\\inetpub\\wwwroot\\dev-wcip (backup, smoke test, auto-rollback). Dev only - never touches the prod site.",
+  "parameters": {
+    "PackageUrl": {
+      "type": "String",
+      "description": "Presigned S3 URL of the build zip under s3://wcip-deploy-artifacts-255490224238/dev-wcip/",
+      "allowedPattern": "^https://wcip-deploy-artifacts-255490224238\\.s3\\.us-east-1\\.amazonaws\\.com/dev-wcip/[A-Za-z0-9._-]+\\.zip\\?[A-Za-z0-9%&=._-]+$"
+    }
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runPowerShellScript",
+      "name": "DeployDevWcip",
+      "inputs": {
+        "timeoutSeconds": "600",
+        "runCommand": [
+          "$ErrorActionPreference = 'Stop'",
+          "$pkgUrl = '{{ PackageUrl }}'",
+          "$target = 'C:\\inetpub\\wwwroot\\dev-wcip'",
+          "if ($target -ne 'C:\\inetpub\\wwwroot\\dev-wcip') { throw 'Refusing: unexpected target' }",
+          "$stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'",
+          "$backup = \"C:\\inetpub\\dev-wcip-backups\\dev-wcip-$stamp\"",
+          "$work   = \"C:\\Windows\\Temp\\wcip-deploy-$stamp\"",
+          "New-Item -ItemType Directory -Force $work | Out-Null",
+          "Invoke-WebRequest -Uri $pkgUrl -OutFile \"$work\\pkg.zip\" -UseBasicParsing",
+          "Expand-Archive \"$work\\pkg.zip\" -DestinationPath \"$work\\out\" -Force",
+          "$idx = Get-Content \"$work\\out\\index.html\" -Raw",
+          "if ($idx -notmatch '<base href=\"/dev-wcip/\">') { throw 'Package is not a /dev-wcip/ build - aborting, nothing changed' }",
+          "if (-not (Test-Path \"$work\\out\\web.config\")) { throw 'web.config missing - aborting' }",
+          "New-Item -ItemType Directory -Force (Split-Path $backup) | Out-Null",
+          "Copy-Item $target $backup -Recurse",
+          "\"backup: $backup ($((Get-ChildItem $backup -Recurse -File).Count) files)\"",
+          "Get-ChildItem $target -Force | Remove-Item -Recurse -Force",
+          "Copy-Item \"$work\\out\\*\" $target -Recurse -Force",
+          "\"deployed: $((Get-ChildItem $target -Recurse -File).Count) files\"",
+          "$ok = $true",
+          "foreach ($p in @('/dev-wcip/', '/dev-wcip/assets/environment.json', '/dev-wcip/admin/overview')) {",
+          "  try { $r = Invoke-WebRequest \"http://localhost$p\" -UseBasicParsing; \"$($r.StatusCode) $p\" } catch { \"FAIL $p : $($_.Exception.Message)\"; $ok = $false }",
+          "}",
+          "$main = ([regex]'src=\"(main-[^\"]+\\.js)\"').Match((Get-Content \"$target\\index.html\" -Raw)).Groups[1].Value",
+          "try { $r = Invoke-WebRequest \"http://localhost/dev-wcip/$main\" -UseBasicParsing; \"$($r.StatusCode) /dev-wcip/$main\" } catch { \"FAIL main js\"; $ok = $false }",
+          "if (-not $ok) {",
+          "  'Smoke test failed - rolling back'",
+          "  Get-ChildItem $target -Force | Remove-Item -Recurse -Force",
+          "  Copy-Item \"$backup\\*\" $target -Recurse -Force",
+          "  throw 'Rolled back to previous version'",
+          "}",
+          "Remove-Item $work -Recurse -Force",
+          "Get-ChildItem 'C:\\inetpub\\dev-wcip-backups' -Directory | Where-Object Name -like 'dev-wcip-*' | Sort-Object Name -Descending | Select-Object -Skip 10 | Remove-Item -Recurse -Force",
+          "'DEPLOY OK'"
+        ]
+      }
+    }
+  ]
+}
