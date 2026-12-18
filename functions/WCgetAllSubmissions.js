@@ -40,6 +40,7 @@ exports.handler = wrapHandler(async (body, db) => {
      LEFT JOIN surveys      s  ON s.id  = ss.survey_id
      LEFT JOIN wards        w  ON w.id  = ss.ward_id
      LEFT JOIN staff_roster u  ON u.id  = ss.user_id
+     WHERE COALESCE(u.is_demo, 0) = 0   -- demo accounts' submissions aren't real field data
      ORDER BY ss.submitted_at DESC`
   );
 

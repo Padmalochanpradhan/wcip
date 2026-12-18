@@ -42,11 +42,12 @@ exports.handler = wrapHandler(async (body, db) => {
      FROM staff_roster sr
      LEFT JOIN roles r ON r.id = sr.role_id
      LEFT JOIN USER_LOGIN_ATTEMPTS ula ON ula.USERNAME = sr.email
+     WHERE sr.is_demo = 0   -- demo accounts are managed on the Demo users page
      ORDER BY sr.name`
   );
 
   const [roles] = await db.execute(
-    `SELECT id AS ID, name AS ROLE_NAME FROM roles ORDER BY name`
+    `SELECT id AS ID, name AS ROLE_NAME FROM roles WHERE name <> 'Demo User' ORDER BY name`
   );
 
   return { data: users, roles, departments: [] };
