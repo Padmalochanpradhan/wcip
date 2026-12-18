@@ -22,13 +22,21 @@ export class SubmissionDetail implements OnInit {
   // AdminSubmissions.openDetail()/constructor() for why this round trip matters, and
   // why getCurrentNavigation() (not window.history.state) is used to read it.
   private readonly returnFilters: any;
+  // Set when opened from another admin page (e.g. Demo users) so Back returns there.
+  private readonly returnTo: { url: string; label: string; state?: any } | null;
 
   constructor(
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly surveyService: SurveyService
   ) {
-    this.returnFilters = (this.router.getCurrentNavigation()?.extras?.state as any)?.returnFilters;
+    const state = this.router.getCurrentNavigation()?.extras?.state as any;
+    this.returnFilters = state?.returnFilters;
+    this.returnTo = state?.returnTo ? { url: state.returnTo, label: state.returnLabel || 'previous page', state: state.returnState } : null;
+  }
+
+  get backLabel(): string {
+    return `← Back to ${this.returnTo?.label || 'submissions'}`;
   }
 
   async ngOnInit() {
@@ -47,6 +55,10 @@ export class SubmissionDetail implements OnInit {
   }
 
   goBack() {
+    if (this.returnTo) {
+      this.router.navigate([this.returnTo.url], this.returnTo.state ? { state: this.returnTo.state } : undefined);
+      return;
+    }
     this.router.navigate(
       [this.isAdmin ? '/admin/submissions' : '/submissions'],
       this.returnFilters ? { state: { returnFilters: this.returnFilters } } : undefined

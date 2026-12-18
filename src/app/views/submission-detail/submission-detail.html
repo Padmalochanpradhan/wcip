@@ -10,12 +10,12 @@
     <div class="sd-error">
       <mat-icon>error_outline</mat-icon>
       <div>{{ loadError }}</div>
-      <button class="sd-back-btn" (click)="goBack()">← Back to submissions</button>
+      <button class="sd-back-btn" (click)="goBack()">{{ backLabel }}</button>
     </div>
   }
 
   @if (submission && !isLoading) {
-    <button class="sd-back-btn" (click)="goBack()">← Back to submissions</button>
+    <button class="sd-back-btn" (click)="goBack()">{{ backLabel }}</button>
 
     <div class="sd-title-row">
       <h1 class="sd-title">{{ submission.survey_title || 'Environmental Scan' }}</h1>

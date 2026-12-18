@@ -103,7 +103,7 @@ export class DemoService {
 
   // ------------------------------------------------------------------ admin
   adminList() { return this.call<{ data: any[] }>('WCDemoAdmin', { action: 'list' }).then((r) => r.data || []); }
-  adminDetail(id: number) { return this.call<{ data: any; history: any[] }>('WCDemoAdmin', { action: 'detail', id }); }
+  adminDetail(id: number) { return this.call<{ data: any; history: any[]; submissions?: any[] }>('WCDemoAdmin', { action: 'detail', id }); }
   adminActivate(id: number, extend_days?: number) { return this.call('WCDemoAdmin', { action: 'activate', id, ...(extend_days ? { extend_days } : {}) }); }
   adminDeactivate(id: number) { return this.call('WCDemoAdmin', { action: 'deactivate', id }); }
   adminExtend(id: number, days: number) { return this.call<{ trial_expires_at: string }>('WCDemoAdmin', { action: 'extend', id, days }); }

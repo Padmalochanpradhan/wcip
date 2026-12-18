@@ -44,6 +44,7 @@ export class AdminDemoUsers implements OnInit {
   // detail panel
   selected: any = null;
   history: any[] = [];
+  submissions: any[] = [];
   detailLoading = false;
   extendDays = 7;
   confirmDeactivate = false;
@@ -62,11 +63,18 @@ export class AdminDemoUsers implements OnInit {
     private readonly router: Router,
     private readonly snack: MatSnackBar,
     private readonly cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    // Coming back from a submission opened here: reopen the same account.
+    this.reopenId = (this.router.getCurrentNavigation()?.extras?.state as any)?.openDemoId ?? null;
+  }
+
+  private readonly reopenId: number | null;
 
   async ngOnInit(): Promise<void> {
     this.header.setTitle('DEMO USERS');
     await this.load();
+    const acc = this.reopenId ? this.accounts.find((a) => a.id === this.reopenId) : null;
+    if (acc) await this.open(acc);
   }
 
   async load(): Promise<void> {
@@ -116,6 +124,7 @@ export class AdminDemoUsers implements OnInit {
     if (this.selected?.id === acc.id) { this.close(); return; }
     this.selected = acc;
     this.history = [];
+    this.submissions = [];
     this.confirmDeactivate = false;
     this.extendDays = 7;
     this.detailLoading = true;
@@ -123,6 +132,7 @@ export class AdminDemoUsers implements OnInit {
       const res = await this.demo.adminDetail(acc.id);
       this.selected = res.data;
       this.history = res.history || [];
+      this.submissions = res.submissions || [];
     } catch (err) {
       this.snack.open((err as Error).message, 'Close', { duration: 4000 });
     } finally {
@@ -134,6 +144,19 @@ export class AdminDemoUsers implements OnInit {
   close(): void {
     this.selected = null;
     this.history = [];
+    this.submissions = [];
+  }
+
+  /** Full answers, AI analysis and themes on the existing submission page; its Back returns here. */
+  openSubmission(s: any): void {
+    this.router.navigate(['/admin/submissions', s.id], {
+      state: { returnTo: '/admin/demo-users', returnLabel: 'demo users', returnState: { openDemoId: this.selected?.id } },
+    });
+  }
+
+  sentimentClass(s?: string | null): string {
+    const v = (s || '').toLowerCase();
+    return v.startsWith('pos') ? 'dm-sent-pos' : v.startsWith('neg') ? 'dm-sent-neg' : 'dm-sent-neu';
   }
 
   private async run(fn: () => Promise<any>, ok: string): Promise<void> {
@@ -147,6 +170,7 @@ export class AdminDemoUsers implements OnInit {
         const res = await this.demo.adminDetail(id);
         this.selected = res.data;
         this.history = res.history || [];
+        this.submissions = res.submissions || [];
       }
     } catch (err) {
       this.snack.open((err as DemoApiError).message || 'Action failed.', 'Close', { duration: 5000 });

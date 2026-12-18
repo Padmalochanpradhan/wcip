@@ -2,8 +2,8 @@
  * Lambda: WCDemoAdmin-dev / WCDemoAdmin-prod   (behind WCApiAuthorizer; Admin role only)
  *
  * Actions (body.action):
- *   list          all demo accounts (+ remaining days). Marks overdue trials 'expired' first.
- *   detail        { id }  account + assigned survey + full audit history
+ *   list          all demo accounts (+ remaining days, surveys taken, last survey). Marks overdue trials 'expired' first.
+ *   detail        { id }  account + assigned survey + full audit history + surveys submitted
  *   activate      { id, extend_days? }  re-enable a disabled/expired account
  *                 (an expired trial must be extended to reactivate)
  *   deactivate    { id }  disable login (DB + Cognito) and sign out sessions
@@ -78,7 +78,9 @@ const LIST_SQL = `
          da.trial_start, da.trial_expires_at, da.demo_survey_id, s.title AS demo_survey_title,
          sr.is_demo AS demo_user_flag,
          CASE WHEN da.trial_expires_at IS NULL THEN NULL
-              ELSE GREATEST(0, CEIL(TIMESTAMPDIFF(SECOND, NOW(), da.trial_expires_at) / 86400)) END AS remaining_days
+              ELSE GREATEST(0, CEIL(TIMESTAMPDIFF(SECOND, NOW(), da.trial_expires_at) / 86400)) END AS remaining_days,
+         (SELECT COUNT(*)          FROM survey_submissions ss WHERE ss.user_id = da.staff_roster_id) AS survey_count,
+         (SELECT MAX(ss.submitted_at) FROM survey_submissions ss WHERE ss.user_id = da.staff_roster_id) AS last_survey_at
     FROM demo_accounts da
     LEFT JOIN staff_roster sr ON sr.id = da.staff_roster_id
     LEFT JOIN surveys s ON s.id = da.demo_survey_id`;
@@ -115,7 +117,26 @@ exports.handler = async (event) => {
             WHERE l.demo_account_id = ? ORDER BY l.created_at DESC, l.id DESC LIMIT 500`,
           [row.id]
         );
-        result = { data: row, history };
+        // Surveys this demo user has submitted (full answers: /admin/submissions/:id).
+        const [[acc]] = await db.execute('SELECT staff_roster_id FROM demo_accounts WHERE id = ?', [row.id]);
+        let submissions = [];
+        if (acc?.staff_roster_id) {
+          [submissions] = await db.execute(
+            `SELECT ss.id, ss.survey_id, COALESCE(NULLIF(s.short_title, ''), s.title) AS survey_title,
+                    ss.status, ss.submitted_at, w.name AS ward_name, ss.location_text,
+                    ss.ai_sentiment, ss.ai_summary,
+                    (SELECT COUNT(*) FROM submission_answers a WHERE a.submission_id = ss.id) AS answer_count,
+                    (SELECT GROUP_CONCAT(t.theme ORDER BY t.id SEPARATOR ', ') FROM submission_themes t WHERE t.submission_id = ss.id) AS themes
+               FROM survey_submissions ss
+               LEFT JOIN surveys s ON s.id = ss.survey_id
+               LEFT JOIN wards   w ON w.id = ss.ward_id
+              WHERE ss.user_id = ?
+              ORDER BY ss.submitted_at DESC, ss.id DESC
+              LIMIT 500`,
+            [acc.staff_roster_id]
+          );
+        }
+        result = { data: row, history, submissions };
         break;
       }
       case 'deactivate': {
