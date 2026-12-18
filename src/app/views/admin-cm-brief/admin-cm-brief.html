@@ -73,6 +73,7 @@
       </div>
 
       <!-- SDOH domain signals -->
+      <div class="cmb-print-section">
       <p class="cmb-section-label">SDOH domain signals — population level</p>
       <div class="cmb-sdoh-grid">
         @for (d of sdohGrid; track d.key) {
@@ -89,8 +90,10 @@
           </div>
         }
       </div>
+      </div>
 
       <!-- NCQA care planning implications -->
+      <div class="cmb-print-section">
       <p class="cmb-section-label">NCQA care planning implications</p>
       <div class="cmb-implication-grid">
         @for (c of implicationCards; track c.title) {
@@ -113,8 +116,10 @@
           </div>
         }
       </div>
+      </div>
 
       <!-- Ward-level risk summary -->
+      <div class="cmb-print-section">
       <p class="cmb-section-label">Ward-level risk summary — case caseload planning</p>
       <div class="cmb-ward-table-wrap">
         <div class="cmb-ward-table" role="table">
@@ -143,6 +148,7 @@
             }
           </div>
         </div>
+      </div>
       </div>
 
       <!-- DC community context — public data benchmarks -->
@@ -210,6 +216,7 @@
       </section>
 
       <!-- SDOH utilization cost evidence (static reference content) -->
+      <div class="cmb-print-section">
       <p class="cmb-section-label cmb-section-label-mt">SDOH utilization cost evidence</p>
       <div class="cmb-data-grid cmb-cost-grid">
 
@@ -234,6 +241,7 @@
           <p class="cmb-data-note">NCQA CM: Racial disparities in BH treatment access support NCQA CCM complex identification criteria. Document low trust signals alongside behavioral health Z-codes when present.</p>
         </div>
 
+      </div>
       </div>
 
       <!-- HEDIS measure crosswalk -->
@@ -310,10 +318,10 @@
               <span class="cmb-signal-date">{{ state.fmtShort(sub.submitted_at || sub.created_at) }}</span>
             </div>
             @if (state.headline(sub)) {
-              <div class="cmb-signal-headline">{{ state.headline(sub).slice(0, 250) }}{{ state.headline(sub).length > 250 ? '…' : '' }}</div>
+              <div class="cmb-signal-headline">{{ state.headline(sub) }}</div>
             }
             @if (sub.ai_analysis?.summary) {
-              <div class="cmb-signal-ai">{{ sub.ai_analysis!.summary.slice(0, 180) }}{{ sub.ai_analysis!.summary.length > 180 ? '…' : '' }}</div>
+              <div class="cmb-signal-ai">{{ sub.ai_analysis!.summary }}</div>
             }
             <div class="cmb-signal-tags">
               <span class="cmb-signal-trust" [class.cmb-trust-low]="trustLabel(sub) === 'Low'" [class.cmb-trust-high]="trustLabel(sub) === 'High'" [class.cmb-trust-mod]="trustLabel(sub) === 'Moderate'">Trust: {{ trustLabel(sub) }}</span>

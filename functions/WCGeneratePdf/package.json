@@ -1,0 +1,10 @@
+{
+  "name": "wc-generate-pdf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lambda: renders caller-supplied rendered HTML to PDF via headless Chromium, for the cm-brief page's server-side print.",
+  "dependencies": {
+    "@sparticuz/chromium": "^123.0.1",
+    "puppeteer-core": "^22.6.3"
+  }
+}

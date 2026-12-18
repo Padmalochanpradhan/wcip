@@ -315,4 +315,16 @@ Field data scope: ${wardFilter}`,
       ).pipe(withTimeout(30000))
     );
   }
+
+  // Renders caller-supplied, already-fully-rendered HTML to a PDF via a
+  // Lambda-hosted headless Chromium (WCGeneratePdf) and returns it as a
+  // base64 string. Long timeout — Chromium cold start + render can take a
+  // while, especially on a cold Lambda invocation.
+  async generatePdf(html: string): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.post<any>(this.url('WCGeneratePdf'), JSON.stringify({ html }), { headers: this.headers }).pipe(withTimeout(90000))
+    );
+    const unwrapped = this.unwrapLambda(res);
+    return unwrapped?.pdfBase64;
+  }
 }

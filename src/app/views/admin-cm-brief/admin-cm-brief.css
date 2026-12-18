@@ -267,7 +267,7 @@
 .cmb-signal-urgent-badge { font-size: 10px; font-weight: 700; background: var(--cmb-pink-pale); color: var(--cmb-pink); padding: 2px 6px; border-radius: 4px; }
 .cmb-signal-date { font-size: 11px; color: var(--cmb-gray-300); margin-left: auto; }
 .cmb-signal-headline { font-size: 13px; color: var(--cmb-gray-500); line-height: 1.6; margin-bottom: 6px; }
-.cmb-signal-ai { font-size: 12px; color: var(--cmb-teal-mid); font-style: italic; margin-bottom: 6px; }
+.cmb-signal-ai { font-size: 12px; color: var(--cmb-gray-900); font-style: normal; margin-bottom: 6px; }
 .cmb-signal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .cmb-signal-trust { background: var(--cmb-gray-100); padding: 2px 7px; border-radius: 4px; }
 .cmb-signal-sdoh-tag { font-size: 10px; font-weight: 600; background: var(--cmb-gray-50); border: 1px solid var(--cmb-gray-100); padding: 2px 7px; border-radius: 4px; }
@@ -319,6 +319,14 @@
   .cmb-title-card {
     display: table-header-group;
     border: none; background: none; padding: 0; border-radius: 0; box-shadow: none;
+    /* Chrome only repeats a table-header-group box on every printed page
+       when it computes break-inside: avoid — that's a default UA rule for
+       real <thead> elements, but this is a plain div, so it never gets it
+       automatically. Without this, newer Chrome versions print the header
+       once (wherever it naturally falls) instead of repeating it. */
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
   }
   .cmb-title-card-inner {
     background: #fff;
@@ -330,16 +338,55 @@
   }
   .cmb-body { display: table-row-group; }
 
-  /* These grids are plain, single-level grids — each card is its own grid
-     item, not a multi-card column group — so they paginate safely at any
-     column count. Pin the counts explicitly since the mobile breakpoint
-     above would otherwise collapse them at print's computed page width. */
-  .cmb-sdoh-grid { grid-template-columns: repeat(5, 1fr) !important; }
-  .cmb-implication-grid { grid-template-columns: 1fr 1fr !important; }
-  .cmb-data-grid { grid-template-columns: 1fr 1fr !important; }
+  /* Multi-row CSS grids don't paginate safely in Chrome print: when a grid
+     row's items need to move to the next page, the browser doesn't
+     collapse the space that row would have taken on the current page,
+     leaving a large blank gap behind (confirmed via Print Preview — same
+     bug already diagnosed and fixed on the Community Intelligence Brief
+     page's benchmark grid).
+     .cmb-data-grid backs both "DC community context — public data
+     benchmarks" (3 cards) and "SDOH utilization cost evidence" (2 cards),
+     kept at 2 per row per request — each card has break-inside: avoid
+     (below), and both sections are now wrapped in .cmb-print-section /
+     .cmb-bench-section with their own break-inside: avoid, so the whole
+     section jumps to the next page if it doesn't fit rather than leaving a
+     gap mid-grid. The cost-evidence grid is an exact 2x1, so it can't gap;
+     the benchmarks grid is 2+1, so the same residual risk as the SDOH/
+     implications grids applies to that trailing single card. */
+  .cmb-data-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  /* NCQA care planning implications: kept at 2 per row per request — each
+     card has break-inside: avoid (below) so a card itself won't split, but
+     a page break falling between two rows can still leave a blank gap the
+     same way the single-column grids above avoid; if that shows up, drop
+     this back to 1fr. */
+  .cmb-implication-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  /* SDOH domain signals: kept at 4 per row per request — same tradeoff. */
+  .cmb-sdoh-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
 
   .cmb-sdoh-card, .cmb-implication-card, .cmb-data-card,
   .cmb-signal-card, .cmb-member-guide {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Whole-section pagination: if a section doesn't fit in the remaining
+     space on the current page, push the entire section (heading + content)
+     to the next page instead of splitting it partway through. Applied to
+     the compact sections (SDOH grid, NCQA implications, ward-risk table,
+     benchmarks, cost evidence, HEDIS crosswalk) — not to the Recent field
+     signals feed, which is expected to run long and paginate internally;
+     forcing avoid on a section far taller than one page just gets ignored
+     by the browser once it truly can't fit, so it's safe here, but risks
+     the same blank-gap behavior as the multi-row grids if applied to a
+     list that never fits on a single page. */
+  .cmb-print-section, .cmb-bench-section, .cmb-panel {
     break-inside: avoid;
     -webkit-column-break-inside: avoid;
     page-break-inside: avoid;
@@ -356,6 +403,48 @@
     break-after: avoid;
     page-break-after: avoid;
   }
+
+  /* Print-only font-size bump — the on-screen sizes (10-13px) are tuned for
+     a dense dashboard on a monitor; bumped up here so the printed/PDF
+     output reads like a normal report at arm's length instead of a
+     zoomed-out screenshot. */
+  .cmb-section-label { font-size: 13px; }
+  .cmb-panel-title { font-size: 16px; }
+  .cmb-ncqa-text { font-size: 14px; }
+  .cmb-ncqa-chip { font-size: 11.5px; }
+
+  .cmb-sdoh-domain { font-size: 12px; }
+  .cmb-sdoh-level { font-size: 24px; }
+  .cmb-sdoh-count { font-size: 22px; }
+  .cmb-sdoh-of { font-size: 14px; }
+  .cmb-sdoh-desc { font-size: 13px; }
+  .cmb-sdoh-ncqa, .cmb-sdoh-hedis, .cmb-sdoh-urgent { font-size: 11.5px; }
+
+  .cmb-impl-title { font-size: 15px; }
+  .cmb-impl-standard { font-size: 12px; }
+  .cmb-impl-item { font-size: 14px; }
+
+  .cmb-ward-table, .cmb-hedis-table { font-size: 14px; }
+  .cmb-th { font-size: 12px; }
+  .cmb-ward-pill, .cmb-trust-label, .cmb-signal-trust,
+  .cmb-hedis-signal, .cmb-zcode,
+  .cmb-hedis-signal-cell, .cmb-hedis-action { font-size: 13px; }
+
+  .cmb-data-source-name { font-size: 13px; }
+  .cmb-data-source-year { font-size: 12px; }
+  .cmb-data-stat-label { font-size: 14px; }
+  .cmb-data-stat-dc { font-size: 15px; }
+  .cmb-data-stat-nat { font-size: 13px; }
+  .cmb-data-card-footer { font-size: 12px; }
+  .cmb-data-note { font-size: 13px; }
+
+  .cmb-member-guide-label { font-size: 14px; }
+  .cmb-member-guide-text { font-size: 15px; }
+
+  .cmb-signal-ward, .cmb-signal-dim, .cmb-signal-date { font-size: 13px; }
+  .cmb-signal-headline { font-size: 15px; }
+  .cmb-signal-ai { font-size: 14px; }
+  .cmb-signal-urgent-badge, .cmb-signal-sdoh-tag, .cmb-signal-topic { font-size: 12px; }
 
   /* AI care management guidance card: keep the dark-green gradient on
      screen, but drop it in print — flip the white-on-green text back to

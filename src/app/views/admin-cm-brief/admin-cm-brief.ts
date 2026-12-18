@@ -337,10 +337,12 @@ export class AdminCmBrief implements OnInit {
 
   // ── Recent field signals (case manager view) ─────────────────────────
 
+  // Last 10 submissions overall (not just urgent-flagged), newest first —
+  // matches the Community Intelligence Brief page's Recent field signals.
   get cmSignalSubs(): SurveySubmission[] {
-    const urgent = this.filteredSubs.filter(r => this.isUrgentSub(r));
-    const rest = this.filteredSubs.filter(r => !this.isUrgentSub(r));
-    return [...urgent, ...rest].slice(0, 10);
+    return [...this.filteredSubs]
+      .sort((a, b) => (b.submitted_at || b.created_at) > (a.submitted_at || a.created_at) ? 1 : -1)
+      .slice(0, 10);
   }
 
   sdohTagFor(sub: SurveySubmission): { label: string; zcode: string; colorVar: string } | null {

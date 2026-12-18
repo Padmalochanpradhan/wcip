@@ -223,7 +223,7 @@
         <div class="acb-card">
           <h2 class="acb-card-title">Recent field signals</h2>
           @for (sub of recentSubs; track sub.id) {
-            <div class="acb-signal-card">
+            <div class="acb-signal-card" [class.acb-signal-card-urgent]="state.isUrgent(sub)">
               <div class="acb-signal-top">
                 <span class="acb-signal-ward">{{ sub.ward_name || 'Ward —' }}</span>
                 @if (sub.location_text) { <span class="acb-signal-dim">· {{ sub.location_text }}</span> }
