@@ -72,7 +72,10 @@ export class DemoService {
   }
 
   // ------------------------------------------------------------------ registration (public)
-  register(form: { user_name: string; phone: string; email: string; company_name: string; company_address: string; password: string }) {
+  register(form: {
+    user_name: string; phone: string; email: string; company_name: string; company_address: string; password: string;
+    accept_terms: boolean; terms_version: string;
+  }) {
     return this.call<{ status: string; email: string; message: string }>('WCDemoRegister', { action: 'register', ...form });
   }
   resendCode(email: string) {

@@ -4,7 +4,7 @@
  * Demo account self-registration with business-email verification.
  *
  * Actions (body.action):
- *   register  { user_name, phone, email, company_name, company_address, password }
+ *   register  { user_name, phone, email, company_name, company_address, password, accept_terms: true, terms_version }
  *             Validates input, rejects personal email domains (demo_settings
  *             'blocked_email_domains'), enforces ONE demo account per company
  *             (email domain), stores a pending demo_accounts row and calls
@@ -155,16 +155,22 @@ async function register(db, body, ip) {
     company_address: clean(body.company_address, 500),
   };
   const password = typeof body.password === 'string' ? body.password : '';
+  const termsVersion = clean(body.terms_version, 40) || 'unspecified';
 
   const errors = {};
-  if (input.user_name.length < 2) errors.user_name = 'Name is required.';
+  if (body.accept_terms !== true) errors.terms = 'You must accept the Terms & Conditions to register.';
+  const minLen = (v, min, label, short) => (!v ? `${label} is required.` : v.length < min ? short : '');
+  const nameErr = minLen(input.user_name, 2, 'Your name', 'Enter your full name (at least 2 characters).');
+  if (nameErr) errors.user_name = nameErr;
   const phoneErr = usPhoneError(input.phone);
   if (phoneErr) errors.phone = phoneErr;
   else input.phone = formatUsPhone(usPhoneDigits(input.phone));
   const emailErr = emailError(input.email);
   if (emailErr) errors.email = emailErr;
-  if (input.company_name.length < 2) errors.company_name = 'Company name is required.';
-  if (input.company_address.length < 5) errors.company_address = 'Company address is required.';
+  const coErr = minLen(input.company_name, 2, 'Company name', 'Company name must be at least 2 characters.');
+  if (coErr) errors.company_name = coErr;
+  const addrErr = minLen(input.company_address, 5, 'Company address', 'Enter the full company address (at least 5 characters).');
+  if (addrErr) errors.company_address = addrErr;
   const missing = PASSWORD_RULES.filter(([re]) => !re.test(password)).map(([, m]) => m);
   if (missing.length) errors.password = `Password needs ${missing.join(', ')}.`;
   if (Object.keys(errors).length) throw new HttpError(400, 'Please correct the highlighted fields.', { errors });
@@ -253,7 +259,8 @@ async function register(db, body, ip) {
     throw err;
   }
 
-  await audit(db, demoId, input.email, 'registered', `${input.company_name} (${domain})`, ip);
+  await audit(db, demoId, input.email, 'registered',
+    `${input.company_name} (${domain}). Accepted demo Terms & Conditions version ${termsVersion}.`, ip);
   return { status: 'pending', email: input.email, message: 'We sent a 6-digit verification code to your email address.' };
 }
 

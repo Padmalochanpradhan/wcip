@@ -26,6 +26,7 @@ import { guestGuard } from './shared/guards/guest.guard';
 import { ChangePassword } from './views/change-password/change-password';
 import { AccessDenied } from './views/access-denied/access-denied';
 import { DemoRegister } from './views/auth/demo-register/demo-register';
+import { DemoTerms } from './views/auth/demo-terms/demo-terms';
 import { DemoHome } from './views/demo-home/demo-home';
 import { AdminDemoUsers } from './views/admin-demo-users/admin-demo-users';
 import { demoGuard } from './shared/guards/demo.guard';
@@ -38,6 +39,7 @@ export const routes: Routes = [
       { path: '', component: Login, pathMatch: 'full', canActivate: [guestGuard] },
       { path: 'login', component: Login, canActivate: [guestGuard] },
       { path: 'demo-register', component: DemoRegister, canActivate: [guestGuard] },
+      { path: 'demo-terms', component: DemoTerms },
       { path: 'change-password', component: ChangePassword, canActivate: [demoGuard] },
     ]
   },

@@ -1,0 +1,41 @@
+:host { display: block; width: 100%; }
+
+.page-wrapper {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #EDEBE5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  box-sizing: border-box;
+}
+
+.brand-header { text-align: center; margin-bottom: 24px; }
+.brand-name { font-size: 24px; font-weight: 700; color: #3C9E90; line-height: 1.25; }
+.brand-sub { font-size: 13px; color: #999; margin-top: 5px; letter-spacing: 0.02em; }
+
+.terms-card {
+  width: 100%;
+  max-width: 760px;
+  padding: 32px 40px 28px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.09) !important;
+  background: #fff !important;
+  color: #333;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.terms-title { font-size: 24px; font-weight: 700; color: #1a1a1a; margin: 0 0 4px; }
+.terms-meta { font-size: 13px; color: #888; margin: 0 0 20px; }
+h2 { font-size: 16px; font-weight: 700; color: #1a1a1a; margin: 22px 0 6px; }
+p { margin: 0 0 10px; }
+ul { margin: 0 0 10px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+a { color: #1d9e75; font-weight: 600; }
+.terms-back { margin-top: 26px; }
+
+@media (max-width: 560px) {
+  .terms-card { padding: 22px 18px 18px !important; }
+}

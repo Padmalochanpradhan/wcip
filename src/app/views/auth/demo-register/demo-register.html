@@ -24,10 +24,19 @@
     </ol>
 
     @if (errorMessage) {
-      <div class="alert-box error-box" role="alert"><mat-icon>error</mat-icon><span>{{ errorMessage }}</span></div>
+      <div #alertBox class="alert-box error-box" role="alert" tabindex="-1"><mat-icon>error</mat-icon><span>{{ errorMessage }}</span></div>
     }
     @if (infoMessage) {
-      <div class="alert-box info-box" role="status"><mat-icon>info</mat-icon><span>{{ infoMessage }}</span></div>
+      <div #alertBox class="alert-box info-box" role="alert" tabindex="-1">
+        <mat-icon>info</mat-icon>
+        <span>
+          @if (infoParts) {
+            {{ infoParts.before }}<a class="contact-email" [href]="'mailto:' + infoParts.email">{{ infoParts.email }}</a>{{ infoParts.after }}
+          } @else {
+            {{ infoMessage }}
+          }
+        </span>
+      </div>
     }
 
     <!-- Step 1: details -->
@@ -91,10 +100,18 @@
           @if (fieldErrors['confirm']) { <mat-hint class="field-error">{{ fieldErrors['confirm'] }}</mat-hint> }
         </mat-form-field>
 
-        <button class="primary-btn" type="submit" [disabled]="isLoading">
+        <div class="terms-row">
+          <mat-checkbox name="accept_terms" [(ngModel)]="acceptTerms" color="primary">
+            I agree to the
+            <a routerLink="/demo-terms" target="_blank" rel="noopener" (click)="$event.stopPropagation()">Terms &amp; Conditions</a>
+          </mat-checkbox>
+        </div>
+
+        <button class="primary-btn" type="submit" [disabled]="isLoading || !formValid || !acceptTerms" aria-describedby="register-hint">
           @if (!isLoading) { Register & send verification code }
           @else { <mat-progress-spinner diameter="22" mode="indeterminate" class="btn-spinner"></mat-progress-spinner> }
         </button>
+        @if (registerHint && !isLoading) { <p id="register-hint" class="register-hint" aria-live="polite">{{ registerHint }}</p> }
       </form>
     }
 
