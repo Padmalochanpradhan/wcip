@@ -3,13 +3,15 @@
  *
  * Actions (body.action):
  *   list          all demo accounts (+ remaining days, surveys taken, last survey). Marks overdue trials 'expired' first.
- *   detail        { id }  account + assigned survey + full audit history + surveys submitted
+ *   detail        { id }  account + assigned surveys + full audit history + surveys submitted
  *   activate      { id, extend_days? }  re-enable a disabled/expired account
  *                 (an expired trial must be extended to reactivate)
  *   deactivate    { id }  disable login (DB + Cognito) and sign out sessions
  *   extend        { id, days }  extend trial from max(expiry, now); reactivates an expired account
- *   getSettings   trial days, demo survey, blocked email domains (+ survey list for the picker)
- *   saveSettings  { trial_days, demo_survey_id, blocked_email_domains[] }
+ *   getSettings   trial days, demo surveys, blocked email domains (+ survey list for the picker)
+ *   saveSettings  { trial_days, demo_survey_ids[], blocked_email_domains[] }
+ *                 demo_survey_ids applies to accounts activated afterwards; existing accounts
+ *                 keep the surveys they were given.
  *
  * Every change is written to demo_audit_log with the admin's user id.
  * Env:  DB_SECRET_ID, COGNITO_SECRET_ID (optional)   Layer: wcip-common
@@ -75,7 +77,7 @@ async function setCognitoEnabled(email, enabled) {
 const LIST_SQL = `
   SELECT da.id, da.user_name, da.phone, da.email, da.company_name, da.company_address,
          da.email_verified, da.status, da.registered_at, da.verified_at, da.activated_at,
-         da.trial_start, da.trial_expires_at, da.demo_survey_id, s.title AS demo_survey_title,
+         da.trial_start, da.trial_expires_at, da.demo_survey_id, s.title AS demo_survey_title, da.demo_survey_ids,
          sr.is_demo AS demo_user_flag,
          CASE WHEN da.trial_expires_at IS NULL THEN NULL
               ELSE GREATEST(0, CEIL(TIMESTAMPDIFF(SECOND, NOW(), da.trial_expires_at) / 86400)) END AS remaining_days,
@@ -84,6 +86,34 @@ const LIST_SQL = `
     FROM demo_accounts da
     LEFT JOIN staff_roster sr ON sr.id = da.staff_roster_id
     LEFT JOIN surveys s ON s.id = da.demo_survey_id`;
+
+/** Parses a JSON array of ids (or a single id) into unique positive integers, keeping order. */
+function idList(value) {
+  if (value === null || value === undefined || value === '') return [];
+  let v = value;
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { return []; } }
+  if (!Array.isArray(v)) v = [v];
+  return [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+/** Adds demo_surveys [{id, title, status}] — the surveys copied to each account at activation. */
+async function attachSurveys(db, rows) {
+  const per = rows.map((r) => {
+    const ids = idList(r.demo_survey_ids);
+    return ids.length ? ids : idList(r.demo_survey_id);
+  });
+  const all = [...new Set(per.flat())];
+  const byId = new Map();
+  if (all.length) {
+    const [surveys] = await db.query('SELECT id, title, status FROM surveys WHERE id IN (?)', [all]);
+    for (const s of surveys) byId.set(Number(s.id), s);
+  }
+  rows.forEach((r, i) => {
+    r.demo_surveys = per[i].map((id) => byId.get(id) || { id, title: `#${id}`, status: 'missing' });
+    delete r.demo_survey_ids;
+  });
+  return rows;
+}
 
 exports.handler = async (event) => {
   const headers = corsHeaders(event);
@@ -104,13 +134,14 @@ exports.handler = async (event) => {
       case 'list': {
         await expireOverdue(db);
         const [rows] = await db.execute(`${LIST_SQL} ORDER BY da.registered_at DESC`);
-        result = { data: rows };
+        result = { data: await attachSurveys(db, rows) };
         break;
       }
       case 'detail': {
         await expireOverdue(db);
         const [[row]] = await db.execute(`${LIST_SQL} WHERE da.id = ?`, [Number(body.id)]);
         if (!row) throw new HttpError(404, 'Demo account not found.');
+        await attachSurveys(db, [row]);
         const [history] = await db.execute(
           `SELECT l.id, l.action, l.details, l.actor_type, l.actor_id, sr.name AS actor_name, l.ip_address, l.created_at
              FROM demo_audit_log l LEFT JOIN staff_roster sr ON sr.id = l.actor_id AND l.actor_type = 'admin'
@@ -196,9 +227,11 @@ exports.handler = async (event) => {
         const [surveys] = await db.execute(`SELECT id, title, status FROM surveys WHERE status <> 'archived' ORDER BY title`);
         let blocked = [];
         try { blocked = JSON.parse(s.blocked_email_domains || '[]'); } catch { blocked = []; }
+        let ids = idList(s.demo_survey_ids);
+        if (!ids.length) ids = idList(s.demo_survey_id); // before multi-survey settings
         result = {
           trial_days: parseInt(s.trial_days, 10) || 30,
-          demo_survey_id: s.demo_survey_id ? Number(s.demo_survey_id) : null,
+          demo_survey_ids: ids,
           blocked_email_domains: blocked,
           surveys,
         };
@@ -207,12 +240,17 @@ exports.handler = async (event) => {
       case 'saveSettings': {
         const trialDays = parseInt(body.trial_days, 10);
         if (!(trialDays >= 1 && trialDays <= 365)) throw new HttpError(400, 'Trial period must be between 1 and 365 days.');
-        let surveyId = body.demo_survey_id === null || body.demo_survey_id === '' || body.demo_survey_id === undefined
-          ? null : Number(body.demo_survey_id);
-        if (surveyId !== null) {
-          const [[s]] = await db.execute(`SELECT id FROM surveys WHERE id = ? AND status <> 'archived'`, [surveyId]);
-          if (!s) throw new HttpError(400, 'Choose a survey that is not archived.');
+        if (body.demo_survey_ids !== undefined && !Array.isArray(body.demo_survey_ids)) {
+          throw new HttpError(400, 'demo_survey_ids must be a list.');
         }
+        const surveyIds = idList(body.demo_survey_ids ?? body.demo_survey_id);
+        if (surveyIds.length > 50) throw new HttpError(400, 'Choose at most 50 demo surveys.');
+        if (surveyIds.length) {
+          const [ok] = await db.query(`SELECT id FROM surveys WHERE id IN (?) AND status <> 'archived'`, [surveyIds]);
+          if (ok.length !== surveyIds.length) throw new HttpError(400, 'Choose surveys that are not archived.');
+        }
+        const idsJson = JSON.stringify(surveyIds);
+        const firstId = surveyIds.length ? String(surveyIds[0]) : '';
         const domains = [...new Set((Array.isArray(body.blocked_email_domains) ? body.blocked_email_domains : [])
           .map((d) => String(d).trim().toLowerCase().replace(/^@/, ''))
           .filter(Boolean))];
@@ -223,12 +261,16 @@ exports.handler = async (event) => {
         const old = Object.fromEntries(before.map((r) => [r.setting_key, r.setting_value]));
         const upsert = 'INSERT INTO demo_settings (setting_key, setting_value, updated_by) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by)';
         await db.execute(upsert, ['trial_days', String(trialDays), adminId]);
-        await db.execute(upsert, ['demo_survey_id', surveyId === null ? '' : String(surveyId), adminId]);
+        await db.execute(upsert, ['demo_survey_ids', idsJson, adminId]);
+        await db.execute(upsert, ['demo_survey_id', firstId, adminId]); // first survey, for single-survey readers
         await db.execute(upsert, ['blocked_email_domains', JSON.stringify(domains), adminId]);
 
         const changes = [];
         if (old.trial_days !== String(trialDays)) changes.push(`trial_days ${old.trial_days} → ${trialDays}`);
-        if ((old.demo_survey_id || '') !== (surveyId === null ? '' : String(surveyId))) changes.push(`demo_survey_id ${old.demo_survey_id || 'none'} → ${surveyId ?? 'none'}`);
+        const oldIds = idList(old.demo_survey_ids).length ? idList(old.demo_survey_ids) : idList(old.demo_survey_id);
+        if (JSON.stringify(oldIds) !== idsJson) {
+          changes.push(`demo surveys ${oldIds.length ? oldIds.join(', ') : 'none'} → ${surveyIds.length ? surveyIds.join(', ') : 'none'}`);
+        }
         if (old.blocked_email_domains !== JSON.stringify(domains)) changes.push(`blocked domains: ${domains.length}`);
         if (changes.length) await audit(db, null, null, 'settings_changed', changes.join('; '), adminId);
         result = { ok: true };

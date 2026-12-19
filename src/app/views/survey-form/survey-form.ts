@@ -425,6 +425,7 @@ export class SurveyForm implements OnInit, OnDestroy {
       // validates every question/option against the demo survey.
       if (this.demo.isDemoUser()) {
         await this.demo.submit({
+          survey_id: this.survey.id,
           submission: {
             ward_id:             this.selectedWardId,
             location_text:       this.locationText,

@@ -13,7 +13,8 @@
  *   verify    { email, code }      Cognito ConfirmSignUp; on success activates:
  *             creates the staff_roster login (role 'Demo User', is_demo = 1),
  *             sets trial start/expiry from demo_settings 'trial_days', assigns
- *             the demo survey, and clears the held password hash.
+ *             the demo surveys (copy of demo_settings 'demo_survey_ids' at that
+ *             moment), and clears the held password hash.
  *
  * The account stays inactive (no staff_roster row → authorizer and
  * WCAuthentication both reject it) until verification succeeds.
@@ -114,9 +115,14 @@ async function getSettings(db) {
   const s = Object.fromEntries(rows.map((r) => [r.setting_key, r.setting_value]));
   let blocked = [];
   try { blocked = JSON.parse(s.blocked_email_domains || '[]'); } catch { blocked = []; }
+  let surveyIds = [];
+  try { surveyIds = JSON.parse(s.demo_survey_ids || '[]'); } catch { surveyIds = []; }
+  surveyIds = [...new Set((Array.isArray(surveyIds) ? surveyIds : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!surveyIds.length && s.demo_survey_id) surveyIds = [Number(s.demo_survey_id)]; // before multi-survey settings
   return {
     trialDays: Math.max(1, parseInt(s.trial_days, 10) || 30),
-    demoSurveyId: s.demo_survey_id ? Number(s.demo_survey_id) : null,
+    demoSurveyIds: surveyIds,
+    demoSurveyId: surveyIds[0] ?? null,
     pendingHours: Math.max(1, parseInt(s.pending_expiry_hours, 10) || 24),
     blocked: blocked.map((d) => String(d).toLowerCase().trim()).filter(Boolean),
   };
@@ -332,11 +338,11 @@ async function verify(db, body, ip) {
     );
     await db.execute(
       `UPDATE demo_accounts
-          SET email_verified = 1, status = 'active', staff_roster_id = ?, demo_survey_id = ?,
+          SET email_verified = 1, status = 'active', staff_roster_id = ?, demo_survey_id = ?, demo_survey_ids = ?,
               verified_at = NOW(), activated_at = NOW(), trial_start = NOW(),
               trial_expires_at = DATE_ADD(NOW(), INTERVAL ? DAY), password_hash = NULL
         WHERE id = ? AND status = 'pending'`,
-      [ins.insertId, settings.demoSurveyId, settings.trialDays, row.id]
+      [ins.insertId, settings.demoSurveyId, settings.demoSurveyIds.length ? JSON.stringify(settings.demoSurveyIds) : null, settings.trialDays, row.id]
     );
     await db.commit();
   } catch (err) {
@@ -345,7 +351,7 @@ async function verify(db, body, ip) {
   }
 
   await audit(db, row.id, email, 'verified', null, ip);
-  await audit(db, row.id, email, 'activated', `Trial ${settings.trialDays} days; demo survey ${settings.demoSurveyId ?? 'not configured'}.`, ip);
+  await audit(db, row.id, email, 'activated', `Trial ${settings.trialDays} days; demo surveys ${settings.demoSurveyIds.length ? settings.demoSurveyIds.join(', ') : 'not configured'}.`, ip);
   const [[act]] = await db.execute('SELECT trial_expires_at FROM demo_accounts WHERE id = ?', [row.id]);
   return { status: 'active', email, trial_expires_at: act.trial_expires_at, message: 'Your email is verified and your demo account is active.' };
 }

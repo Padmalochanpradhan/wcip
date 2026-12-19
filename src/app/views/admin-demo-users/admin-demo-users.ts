@@ -53,8 +53,8 @@ export class AdminDemoUsers implements OnInit {
   // settings
   showSettings = false;
   settingsLoading = false;
-  settings: { trial_days: number; demo_survey_id: number | null; blocked: string; surveys: any[] } =
-    { trial_days: 30, demo_survey_id: null, blocked: '', surveys: [] };
+  settings: { trial_days: number; demo_survey_ids: number[]; blocked: string; surveys: any[] } =
+    { trial_days: 30, demo_survey_ids: [], blocked: '', surveys: [] };
   settingsError = '';
 
   constructor(
@@ -212,7 +212,7 @@ export class AdminDemoUsers implements OnInit {
     this.settingsError = '';
     try {
       const s = await this.demo.adminGetSettings();
-      this.settings = { trial_days: s.trial_days, demo_survey_id: s.demo_survey_id, blocked: s.blocked_email_domains.join('\n'), surveys: s.surveys };
+      this.settings = { trial_days: s.trial_days, demo_survey_ids: [...(s.demo_survey_ids || [])], blocked: s.blocked_email_domains.join('\n'), surveys: s.surveys };
     } catch (err) {
       this.settingsError = (err as Error).message;
     } finally {
@@ -229,7 +229,7 @@ export class AdminDemoUsers implements OnInit {
     try {
       await this.demo.adminSaveSettings({
         trial_days: days,
-        demo_survey_id: this.settings.demo_survey_id ? +this.settings.demo_survey_id : null,
+        demo_survey_ids: this.settings.demo_survey_ids,
         blocked_email_domains: this.settings.blocked.split(/[\s,;]+/).map((d) => d.trim()).filter(Boolean),
       });
       this.snack.open('Demo settings saved. They apply to new registrations.', 'Close', { duration: 3500 });
@@ -242,8 +242,20 @@ export class AdminDemoUsers implements OnInit {
     }
   }
 
-  surveyLabel(s: any): string {
-    return s.status === 'draft' ? `${s.title} (draft — hidden from field staff)` : s.title;
+  isSurveyPicked(id: number): boolean {
+    return this.settings.demo_survey_ids.includes(id);
+  }
+
+  /** Ticking adds to the end, so the demo home lists surveys in the order they were picked. */
+  toggleSurvey(id: number): void {
+    const ids = this.settings.demo_survey_ids;
+    this.settings.demo_survey_ids = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+  }
+
+  assignedSurveys(row: any): string {
+    const list: any[] = row?.demo_surveys || [];
+    if (!list.length) return 'Not assigned';
+    return list.map((s) => (s.status === 'archived' ? `${s.title} (archived)` : s.title)).join(', ');
   }
 
   goBack(): void {

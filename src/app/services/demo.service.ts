@@ -22,8 +22,19 @@ export interface DemoInfo {
   trial_start?: string;
   trial_expires_at?: string;
   days_remaining?: number;
+  /** Surveys this account may take (Demo settings at the time of registration). */
+  demo_surveys?: DemoSurvey[];
+  /** First of demo_surveys — kept for sessions stored before multi-survey support. */
   demo_survey_id?: number | null;
   demo_survey_title?: string | null;
+}
+
+export interface DemoSurvey {
+  id: number;
+  title: string;
+  short_title?: string | null;
+  description?: string | null;
+  icon?: string | null;
 }
 
 export interface TrialNotice {
@@ -100,7 +111,7 @@ export class DemoService {
   getSurveyDetail(id?: number) {
     return this.call<any>('WCDemoPortal', { action: 'survey', ...(id ? { id } : {}) });
   }
-  submit(payload: { submission: any; answers: any[]; themes: string[] }) {
+  submit(payload: { survey_id: number; submission: any; answers: any[]; themes: string[] }) {
     return this.call<{ submission_id: number }>('WCDemoPortal', { action: 'submit', ...payload }, 60000);
   }
 
@@ -110,8 +121,8 @@ export class DemoService {
   adminActivate(id: number, extend_days?: number) { return this.call('WCDemoAdmin', { action: 'activate', id, ...(extend_days ? { extend_days } : {}) }); }
   adminDeactivate(id: number) { return this.call('WCDemoAdmin', { action: 'deactivate', id }); }
   adminExtend(id: number, days: number) { return this.call<{ trial_expires_at: string }>('WCDemoAdmin', { action: 'extend', id, days }); }
-  adminGetSettings() { return this.call<{ trial_days: number; demo_survey_id: number | null; blocked_email_domains: string[]; surveys: any[] }>('WCDemoAdmin', { action: 'getSettings' }); }
-  adminSaveSettings(s: { trial_days: number; demo_survey_id: number | null; blocked_email_domains: string[] }) {
+  adminGetSettings() { return this.call<{ trial_days: number; demo_survey_ids: number[]; blocked_email_domains: string[]; surveys: any[] }>('WCDemoAdmin', { action: 'getSettings' }); }
+  adminSaveSettings(s: { trial_days: number; demo_survey_ids: number[]; blocked_email_domains: string[] }) {
     return this.call('WCDemoAdmin', { action: 'saveSettings', ...s });
   }
 
@@ -120,6 +131,12 @@ export class DemoService {
   getDemoInfo(): DemoInfo | null {
     const u = this.userData.getUser<any>();
     return u?.is_demo ? (u.demo as DemoInfo) : null;
+  }
+
+  /** Ids of the surveys the signed-in demo user may open. */
+  demoSurveyIds(info: DemoInfo | null = this.getDemoInfo()): number[] {
+    if (info?.demo_surveys?.length) return info.demo_surveys.map((s) => Number(s.id));
+    return info?.demo_survey_id ? [Number(info.demo_survey_id)] : [];
   }
 
   isDemoUser(): boolean {

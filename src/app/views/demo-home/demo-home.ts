@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { DemoInfo, DemoService, TrialNotice } from '../../services/demo.service';
+import { DemoInfo, DemoService, DemoSurvey, TrialNotice } from '../../services/demo.service';
 import { HeaderService } from '../../services/header.service';
 import { UserDataService } from '../../services/user-data-service';
 
@@ -54,7 +54,27 @@ export class DemoHome implements OnInit {
     return d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
   }
 
-  startSurvey(): void {
-    if (this.info?.demo_survey_id) this.router.navigate(['/survey', this.info.demo_survey_id]);
+  readonly intro = 'Capture a field observation exactly as WellCentricPulse field staff do — including the AI summary, sentiment and themes.';
+
+  // Same survey icons as the bottom navigation (survey-layout).
+  private readonly iconMap: Record<string, string> = {
+    pencil: 'edit_note', target: 'track_changes', scan: 'gps_fixed', leaf: 'eco',
+    building: 'domain', map: 'map', camera: 'camera_alt', heart: 'favorite',
+  };
+
+  /** Assigned surveys; sessions saved before multi-survey support only carry the first one. */
+  get surveys(): DemoSurvey[] {
+    if (this.info?.demo_surveys?.length) return this.info.demo_surveys;
+    return this.info?.demo_survey_id
+      ? [{ id: this.info.demo_survey_id, title: this.info.demo_survey_title || 'Demo survey' }]
+      : [];
+  }
+
+  iconFor(icon?: string | null): string {
+    return (icon && this.iconMap[icon]) || 'assignment';
+  }
+
+  startSurvey(id: number): void {
+    this.router.navigate(['/survey', id]);
   }
 }

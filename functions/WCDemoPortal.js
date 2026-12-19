@@ -5,15 +5,19 @@
  * authorizer (event.requestContext.authorizer) — never by ids in the body.
  *
  * Actions (body.action):
+ * The surveys a demo user may use are demo_accounts.demo_survey_ids — the
+ * Demo settings list copied at activation (archived surveys are dropped).
+ *
  *   me       any logged-in user. { is_demo:false } for staff; for demo users the
- *            trial info + assigned survey. body.event === 'login' records a
- *            login entry in demo_audit_log.
- *   surveys  demo only. [assigned survey] in WCgetSurveys row shape (nav list).
- *   survey   demo only. Assigned survey with sections/questions/options, same
- *            shape as WCgetSurveyDetail. Any other body.id → 403.
- *   submit   demo only. Inserts survey_submissions (+ answers, answer options,
- *            themes) for the assigned survey as the caller. Question/option ids
- *            are checked against the survey; nothing else can be written.
+ *            trial info + demo_surveys [{id,title,...}]. body.event === 'login'
+ *            records a login entry in demo_audit_log.
+ *   surveys  demo only. Assigned surveys in WCgetSurveys row shape (nav list).
+ *   survey   demo only. { id } one of the assigned surveys with sections/
+ *            questions/options, same shape as WCgetSurveyDetail. Other id → 403.
+ *   submit   demo only. { survey_id, ... } inserts survey_submissions (+ answers,
+ *            answer options, themes) for that assigned survey as the caller.
+ *            Question/option ids are checked against the survey; nothing else
+ *            can be written.
  *
  * Env:  DB_SECRET_ID      Layer: wcip-common
  */
@@ -27,24 +31,68 @@ class HttpError extends Error {
 const SENTIMENTS = new Set(['Positive', 'Mixed', 'Negative', 'Urgent']);
 const str = (v, max) => (v === undefined || v === null ? null : String(v).slice(0, max));
 
+/** Parses a JSON array of ids (or a single id) into unique positive integers, keeping order. */
+function idList(value) {
+  if (value === null || value === undefined || value === '') return [];
+  let v = value;
+  if (typeof v === 'string') { try { v = JSON.parse(v); } catch { return []; } }
+  if (!Array.isArray(v)) v = [v];
+  return [...new Set(v.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+}
+
 async function loadDemo(db, ctx) {
   if (ctx.isDemo !== '1') return null;
   const [[d]] = await db.execute(
     `SELECT da.id, da.user_name, da.email, da.company_name, da.status, da.trial_start, da.trial_expires_at,
-            COALESCE(da.demo_survey_id, NULLIF(ds.setting_value, '')) AS survey_id,
+            da.demo_survey_ids, da.demo_survey_id,
+            (SELECT setting_value FROM demo_settings WHERE setting_key = 'demo_survey_ids') AS setting_ids,
+            (SELECT setting_value FROM demo_settings WHERE setting_key = 'demo_survey_id')  AS setting_id,
             GREATEST(0, CEIL(TIMESTAMPDIFF(SECOND, NOW(), da.trial_expires_at) / 86400)) AS days_remaining
        FROM demo_accounts da
-       LEFT JOIN demo_settings ds ON ds.setting_key = 'demo_survey_id'
       WHERE da.staff_roster_id = ? LIMIT 1`,
     [Number(ctx.userId)]
   );
-  return d || null;
+  if (!d) return null;
+
+  // The surveys copied to the account at activation. Accounts activated before any survey was
+  // configured fall back to the current Demo settings.
+  let ids = idList(d.demo_survey_ids);
+  if (!ids.length) ids = idList(d.demo_survey_id);
+  if (!ids.length) ids = idList(d.setting_ids);
+  if (!ids.length) ids = idList(d.setting_id);
+
+  // Archived surveys are dropped; the rest keep the admin's order.
+  d.surveys = [];
+  if (ids.length) {
+    const [rows] = await db.query(
+      `SELECT id, title, short_title, slug, description, icon, survey_type, daily_prompt, status, location_id
+         FROM surveys WHERE id IN (?) AND status <> 'archived'`, [ids]);
+    const byId = new Map(rows.map((r) => [Number(r.id), r]));
+    d.surveys = ids.filter((id) => byId.has(id)).map((id) => byId.get(id));
+  }
+  d.surveyIds = d.surveys.map((s) => Number(s.id));
+  return d;
 }
 
 function requireDemo(demo) {
   if (!demo) throw new HttpError(403, 'This feature is only available to demo accounts.');
-  if (!demo.survey_id) throw new HttpError(404, 'The demo survey has not been set up yet. Please contact the administrator.');
-  return Number(demo.survey_id);
+  if (!demo.surveyIds.length) throw new HttpError(404, 'The demo survey has not been set up yet. Please contact the administrator.');
+  return demo.surveyIds;
+}
+
+/**
+ * The survey a request is about: it must be one of the account's demo surveys. Callers that
+ * send no id (the single-survey frontend) get the account's only survey.
+ */
+function pickSurvey(demo, requested) {
+  const ids = requireDemo(demo);
+  if (requested === undefined || requested === null || requested === '') {
+    if (ids.length === 1) return ids[0];
+    throw new HttpError(400, 'Choose one of your demo surveys.');
+  }
+  const id = Number(requested);
+  if (!ids.includes(id)) throw new HttpError(403, 'Demo accounts can only use the demo surveys assigned to them.');
+  return id;
 }
 
 async function surveyDetail(db, id) {
@@ -84,11 +132,8 @@ async function surveyDetail(db, id) {
 }
 
 async function submit(db, demo, ctx, body) {
-  const surveyId = requireDemo(demo);
+  const surveyId = pickSurvey(demo, body.survey_id);
   const sub = body.submission || {};
-  if (body.survey_id !== undefined && Number(body.survey_id) !== surveyId) {
-    throw new HttpError(403, 'Demo accounts can only submit the demo survey.');
-  }
 
   // Allowed question ids / option ids for this survey only.
   const [qrows] = await db.execute(
@@ -178,11 +223,6 @@ exports.handler = async (event) => {
     switch (body.action) {
       case 'me': {
         if (!demo) { result = { is_demo: false }; break; }
-        let surveyTitle = null;
-        if (demo.survey_id) {
-          const [[s]] = await db.execute('SELECT title FROM surveys WHERE id = ?', [Number(demo.survey_id)]);
-          surveyTitle = s?.title || null;
-        }
         if (body.event === 'login') {
           await db.execute(
             `INSERT INTO demo_audit_log (demo_account_id, email, action, actor_type, actor_id, ip_address)
@@ -198,25 +238,21 @@ exports.handler = async (event) => {
           trial_start: demo.trial_start,
           trial_expires_at: demo.trial_expires_at,
           days_remaining: Number(demo.days_remaining),
-          demo_survey_id: demo.survey_id ? Number(demo.survey_id) : null,
-          demo_survey_title: surveyTitle,
+          demo_surveys: demo.surveys.map((s) => ({ id: Number(s.id), title: s.title, short_title: s.short_title, description: s.description, icon: s.icon })),
+          // First survey, for clients that only know a single demo survey.
+          demo_survey_id: demo.surveyIds[0] ?? null,
+          demo_survey_title: demo.surveys[0]?.title ?? null,
         };
         break;
       }
       case 'survey': {
-        const id = requireDemo(demo);
-        if (body.id !== undefined && body.id !== null && Number(body.id) !== id) {
-          throw new HttpError(403, 'Demo accounts can only open the demo survey.');
-        }
-        result = await surveyDetail(db, id);
+        result = await surveyDetail(db, pickSurvey(demo, body.id));
         break;
       }
       case 'surveys': {
-        const id = requireDemo(demo);
-        const [[s]] = await db.execute(
-          `SELECT id, title, short_title, slug, description, icon, survey_type, daily_prompt, status, location_id
-             FROM surveys WHERE id = ? AND status <> 'archived'`, [id]);
-        result = { data: s ? [{ ...s, status: 'active' }] : [] };
+        requireDemo(demo);
+        // Drafts are kept hidden from field staff, but are active for the demo user.
+        result = { data: demo.surveys.map((s) => ({ ...s, status: 'active' })) };
         break;
       }
       case 'submit':

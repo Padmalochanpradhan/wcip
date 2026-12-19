@@ -5,7 +5,7 @@ import { AuthService } from '../../services/auth.service';
 
 /**
  * Keeps demo accounts inside the demo: they may open only /demo and
- * /survey/<their demo survey id>. Anything else (admin, other surveys,
+ * /survey/<one of their demo survey ids>. Anything else (admin, other surveys,
  * submissions, data explorer, change-password…) redirects to /demo.
  * A trial that has run out ends the session here as well (the API
  * authorizer enforces the same rules server-side).
@@ -31,8 +31,8 @@ export const demoGuard: CanActivateFn = (_route: ActivatedRouteSnapshot, state: 
     return false;
   }
 
-  const surveyId = demo.getDemoInfo()?.demo_survey_id;
   if (path === '/demo') return true;
-  if (surveyId && path === `/survey/${surveyId}`) return true;
+  const m = /^\/survey\/(\d+)$/.exec(path);
+  if (m && demo.demoSurveyIds().includes(Number(m[1]))) return true;
   return router.parseUrl('/demo');
 };

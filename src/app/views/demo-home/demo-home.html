@@ -22,23 +22,51 @@
       </div>
     }
 
-    <section class="dh-card dh-survey">
-      <div class="dh-card-head">
-        <mat-icon class="dh-card-icon">assignment</mat-icon>
-        <div>
-          <div class="dh-label">Your demo survey</div>
-          <h2 class="dh-survey-title">{{ info.demo_survey_title || 'Not set up yet' }}</h2>
+    @if (surveys.length === 1) {
+      <section class="dh-card dh-survey">
+        <div class="dh-card-head">
+          <mat-icon class="dh-card-icon">assignment</mat-icon>
+          <div>
+            <div class="dh-label">Your demo survey</div>
+            <h2 class="dh-survey-title">{{ surveys[0].title }}</h2>
+          </div>
         </div>
-      </div>
-      @if (info.demo_survey_id) {
-        <p class="dh-text">Capture a field observation exactly as WellCentricPulse field staff do — including the AI summary, sentiment and themes.</p>
-        <button class="dh-start" (click)="startSurvey()">
+        <p class="dh-text">{{ surveys[0].description || intro }}</p>
+        <button class="dh-start" (click)="startSurvey(surveys[0].id)">
           <mat-icon>play_arrow</mat-icon> Start the demo survey
         </button>
-      } @else {
+      </section>
+    } @else if (surveys.length > 1) {
+      <section class="dh-card dh-survey">
+        <div class="dh-label">Your demo surveys <span class="dh-count">{{ surveys.length }}</span></div>
+        <p class="dh-text dh-text-tight">{{ intro }} Choose a survey to start.</p>
+        <ul class="dh-survey-list">
+          @for (s of surveys; track s.id) {
+            <li class="dh-survey-row">
+              <mat-icon class="dh-card-icon dh-row-icon">{{ iconFor(s.icon) }}</mat-icon>
+              <div class="dh-row-body">
+                <h2 class="dh-row-title">{{ s.title }}</h2>
+                @if (s.description) { <p class="dh-row-desc">{{ s.description }}</p> }
+              </div>
+              <button class="dh-start dh-start-sm" (click)="startSurvey(s.id)" [attr.aria-label]="'Start ' + s.title">
+                <mat-icon>play_arrow</mat-icon> Start
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <section class="dh-card dh-survey">
+        <div class="dh-card-head">
+          <mat-icon class="dh-card-icon">assignment</mat-icon>
+          <div>
+            <div class="dh-label">Your demo survey</div>
+            <h2 class="dh-survey-title">Not set up yet</h2>
+          </div>
+        </div>
         <p class="dh-text">The demo survey hasn't been configured yet. Please contact the administrator.</p>
-      }
-    </section>
+      </section>
+    }
 
     <section class="dh-card">
       <div class="dh-label">Trial period</div>
@@ -47,7 +75,7 @@
         <div><dt>Expires</dt><dd>{{ fmt(info.trial_expires_at) }}</dd></div>
         <div><dt>Days remaining</dt><dd>{{ info.days_remaining ?? '—' }}</dd></div>
       </dl>
-      <p class="dh-fine">Demo accounts can access the demo survey only. To continue after the trial or get full access, contact the administrator.</p>
+      <p class="dh-fine">Demo accounts can access {{ surveys.length > 1 ? 'these demo surveys' : 'the demo survey' }} only. To continue after the trial or get full access, contact the administrator.</p>
     </section>
   }
 </div>

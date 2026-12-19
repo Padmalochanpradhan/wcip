@@ -29,14 +29,29 @@
             <span>Trial period (days)</span>
             <input type="number" min="1" max="365" [(ngModel)]="settings.trial_days" />
           </label>
-          <label class="dm-field">
-            <span>Demo survey</span>
-            <select [(ngModel)]="settings.demo_survey_id">
-              <option [ngValue]="null">— Not set —</option>
-              @for (s of settings.surveys; track s.id) { <option [ngValue]="s.id">{{ surveyLabel(s) }}</option> }
-            </select>
-            <small>Tip: keep the demo survey as <b>Draft</b> in Manage Surveys so field staff don't see it.</small>
-          </label>
+          <fieldset class="dm-field dm-survey-pick">
+            <legend>
+              Demo surveys
+              <span class="dm-muted">({{ settings.demo_survey_ids.length }} selected)</span>
+            </legend>
+            @if (settings.surveys.length) {
+              <ul class="dm-survey-checks" role="list">
+                @for (s of settings.surveys; track s.id) {
+                  <li>
+                    <label class="dm-check" [class.dm-check-on]="isSurveyPicked(s.id)">
+                      <input type="checkbox" [checked]="isSurveyPicked(s.id)" (change)="toggleSurvey(s.id)" />
+                      <span class="dm-check-title">{{ s.title }}</span>
+                      @if (s.status === 'draft') { <span class="dm-tag">Draft — hidden from field staff</span> }
+                    </label>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <small>No surveys available. Create one in Manage Surveys first.</small>
+            }
+            <small>Demo users see the surveys selected <b>when they register</b>; changes here don't affect existing accounts.
+              Tip: keep demo surveys as <b>Draft</b> in Manage Surveys so field staff don't see them.</small>
+          </fieldset>
           <label class="dm-field dm-field-wide">
             <span>Blocked personal email domains <span class="dm-muted">(one per line)</span></span>
             <textarea rows="6" [(ngModel)]="settings.blocked" spellcheck="false"></textarea>
@@ -132,7 +147,7 @@
         <dl class="dm-dl">
           <div><dt>Company</dt><dd>{{ selected.company_name }}</dd></div>
           <div><dt>Address</dt><dd>{{ selected.company_address }}</dd></div>
-          <div><dt>Demo survey</dt><dd>{{ selected.demo_survey_title || (selected.demo_survey_id ? '#' + selected.demo_survey_id : 'Not assigned') }}</dd></div>
+          <div><dt>{{ selected.demo_surveys?.length > 1 ? 'Demo surveys' : 'Demo survey' }}</dt><dd>{{ assignedSurveys(selected) }}</dd></div>
           <div><dt>Registered</dt><dd>{{ fmt(selected.registered_at, true) }}</dd></div>
           <div><dt>Verified</dt><dd>{{ fmt(selected.verified_at, true) }}</dd></div>
           <div><dt>Trial</dt><dd>{{ fmt(selected.trial_start) }} → {{ fmt(selected.trial_expires_at) }} ({{ selected.remaining_days ?? '—' }} days left)</dd></div>
